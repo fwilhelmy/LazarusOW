@@ -2,7 +2,7 @@
 
 An Overwatch Workshop mode for competitive scrims, combining in-game hero bans, match administration, spectator tools and structured match logs.
 
-**Version:** 0.3 — extended logging and simplified presets, pending in-game validation.
+**Version:** 0.4 — conservative stability improvements, pending in-game validation.
 
 ## Features
 
@@ -30,6 +30,7 @@ All logging settings are under **Workshop Settings > 6. Log Generator**.
 | --- | --- |
 | Logging Type | Light |
 | Suspend Damage and Healing When Host Plays | On |
+| Overload Limit (0 = Off) | 75 |
 | Event Positions | On |
 | Payload Progress Increment | 10% |
 | Control Point Progress Increment | 33.333% |
@@ -50,6 +51,18 @@ With protection enabled, Full logging writes individual damage and healing event
 Suspended events are omitted, not buffered. Host protection reduces high-volume Inspector output but does not guarantee crash-free gameplay.
 
 To test, select Full, start with a spectator host, transfer ownership to an active player during combat, confirm detailed damage/healing output stops, then transfer ownership to a spectator and verify it resumes. Repeat with a host disconnect. Test None, Light and Full, both Event Positions settings, respawn classification, Push progress and healing summaries.
+
+## Automatic overload protection
+
+In Full mode, if detailed logging is eligible to run and Server Load Average stays at or above the configured overload limit for five consecutive seconds during live play, detailed damage and healing logs are suspended for the remainder of the match. The wait aborts if any condition becomes false. The default threshold is 75%; set it to 0 to disable this protection. This threshold is a starting point, not a measured safe limit. The protection resets when a new match initializes.
+
+A single `,detail_logging_suspended,<match_time>,server_load,<average_load>` row marks the suspension. All other logging and the healing fallback remain active. Host migration protection is unchanged and operates independently. No gameplay speed, damage, healing or player controls are changed.
+
+For testing, temporarily lower the threshold, select Full, and use a spectator host. Check that a sustained overload emits one marker and stops detailed damage/healing rows for the rest of the match, while other rows continue. Verify that a new match resets protection and that setting the threshold to zero disables overload protection. Restore the preferred threshold afterward.
+
+## Stability changes
+
+Kill cam is disabled by default. Independent rule conditions have been reordered to check configuration and match phase before more expensive values where appropriate. No scoreboard caching, HUD redesign, sampling or changes to existing CSV columns have been introduced.
 
 ## Default commands
 
