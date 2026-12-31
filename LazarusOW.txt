@@ -2,7 +2,7 @@ settings
 {
 	main
 	{
-		Description: "LazarusOW v0.3 | OWDB Scrim + LogTime 1.60 + ScrimTime 1.69 | workshop.codes/scrimtime | workshop.codes/logtime | SupaScrim"
+		Description: "LazarusOW v0.4 | OWDB Scrim + LogTime 1.60 + ScrimTime 1.69 | workshop.codes/scrimtime | workshop.codes/logtime | SupaScrim"
 		Mode Name: "LazarusOW"
 	}
 
@@ -70,6 +70,7 @@ settings
 			Competitive Rules: On
 			Game Mode Start: Immediately
 			Tank Role Passive Health Bonus: Always Enabled
+			Kill Cam: Disabled
 		}
 	}
 
@@ -134,6 +135,8 @@ variables
 		45: Logs_ProtectPlayingHost
 		46: Logs_TrackPositions
 		48: Logs_LastRobotPos
+		49: Logs_LoadLimit
+		50: Logs_LoadSuspended
 		76: Logs_Type
 		78: Logs_CurrentObjectiveIndex
 		79: Logs_CurrentControlScoringTeam
@@ -364,14 +367,16 @@ rule("Settings: Log Options")
 			Custom String("None"), Custom String("Light"), Custom String("Full")), 0);
 		Global.Logs_ProtectPlayingHost = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String(
 			"Suspend Damage and Healing When Host Plays"), True, 1);
-		Global.Logs_TrackPositions = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Event Positions"), True, 2);
+		Global.Logs_LoadLimit = Workshop Setting Integer(Custom String("6. Log Generator"), Custom String(
+			"Overload Limit (0 = Off)"), 75, 0, 100, 2);
+		Global.Logs_TrackPositions = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Event Positions"), True, 3);
 		Global.Logs_PayloadCaptureProgressStep = Workshop Setting Real(Custom String("6. Log Generator"), Custom String(
-			"Payload Progress Increment"), 10, 0, 100, 3);
+			"Payload Progress Increment"), 10, 0, 100, 4);
 		Global.Logs_PointCaptureProgressStep = Workshop Setting Real(Custom String("6. Log Generator"), Custom String(
-			"Control Point Progress Increment"), 33.333, 0, 100, 4);
+			"Control Point Progress Increment"), 33.333, 0, 100, 5);
 		Global.Logs_PlayerSummaryFrequency = Workshop Setting Combo(Custom String("6. Log Generator"), Custom String(
 			"Player Stat Summary Frequency"), 0, Array(Custom String("Every Round End"), Custom String("Only Match End"), Custom String(
-			"Off")), 5);
+			"Off")), 6);
 	}
 }
 
@@ -384,6 +389,7 @@ rule("Initialisation: Match")
 
 	actions
 	{
+		Global.Logs_LoadSuspended = False;
 		If(Global.Logs_Type == 0);
 			Disable Inspector Recording;
 		End;
@@ -434,8 +440,8 @@ rule("HUD Setup: Setup Info")
 	conditions
 	{
 		Global.ReadyUp_FreqMode != 2;
-		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
 		Is In Setup == True;
+		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
 	}
 
 	actions
@@ -467,8 +473,8 @@ rule("HUD Setup: Ready Toggle")
 	conditions
 	{
 		Global.ReadyUp_FreqMode != 2;
-		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
 		Is In Setup == True;
+		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
 	}
 
 	actions
@@ -557,9 +563,9 @@ rule("HUD Setup: Add Setup Time")
 	conditions
 	{
 		Global.ReadyUp_FreqMode != 2;
+		Is In Setup == True;
 		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
 		Global.SetupAddTime_CaptainMode != 2;
-		Is In Setup == True;
 	}
 
 	actions
@@ -675,8 +681,8 @@ rule("Setup: Freeze Setup Time")
 	{
 		Global.ReadyUp_FreqMode != 2;
 		Global.ReadyUp_FreezeSetupTime == True;
-		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
 		Is In Setup == True;
+		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
 	}
 
 	actions
@@ -697,9 +703,9 @@ rule("Setup: Add Setup Time")
 	conditions
 	{
 		Global.ReadyUp_FreqMode != 2;
+		Is In Setup == True;
 		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
 		Global.SetupAddTime_CaptainMode != 2;
-		Is In Setup == True;
 		(Slot Of(Event Player) == 0 || Global.SetupAddTime_CaptainMode == 0) == True;
 		Is Button Held(Event Player, Global.Keybind_Command) == True;
 		Is Button Held(Event Player, Global.Keybind_AddSetupTime) == True;
@@ -731,9 +737,9 @@ rule("Setup: Teleport to Objective/Spawn (Defenders Only)")
 	conditions
 	{
 		Global.Setup_AllowDefendersTeleport == True;
+		Is In Setup == True;
 		Current Game Mode != Game Mode(Push);
 		Is Team On Defense(Team Of(Event Player)) == True;
-		Is In Setup == True;
 		Is Button Held(Event Player, Global.Keybind_Command) == True;
 		Is Button Held(Event Player, Global.Keybind_DefenderTeleport) == True;
 	}
@@ -765,9 +771,9 @@ rule("Setup: Toggle Player Ready / Force Team Ready")
 	conditions
 	{
 		Global.ReadyUp_FreqMode != 2;
+		Is In Setup == True;
 		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
 		(Slot Of(Event Player) == 0 || Global.ReadyUp_CaptainMode == 0) == True;
-		Is In Setup == True;
 		Is Button Held(Event Player, Global.Keybind_Command) == True;
 		Is Button Held(Event Player, Global.Keybind_Ready) == True;
 	}
@@ -813,8 +819,8 @@ rule("Setup: Both Teams Ready, Start Match (Captain-Only Mode)")
 	{
 		Global.ReadyUp_FreqMode != 2;
 		Global.ReadyUp_CaptainMode == 1;
-		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
 		Is In Setup == True;
+		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
 		Players In Slot(0, Team 1).ReadyUp_PlayerReady == True;
 		Players In Slot(0, Team 2).ReadyUp_PlayerReady == True;
 	}
@@ -859,8 +865,8 @@ rule("Setup: Both Teams Ready, Start Match (All Players Mode)")
 	{
 		Global.ReadyUp_FreqMode != 2;
 		Global.ReadyUp_CaptainMode == 0;
-		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
 		Is In Setup == True;
+		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
 		Is True For All(All Players(All Teams), Current Array Element.ReadyUp_PlayerReady) == True;
 	}
 
@@ -1412,9 +1418,9 @@ rule("Scoreboard: Host Spectator Toggle")
 		Global.Scoreboard_EnableScoreboard == True;
 		Global.Scoreboard_AllowHideScoreboard == True;
 		Is Game In Progress == True;
+		Team Of(Host Player) == All Teams;
 		Is Button Held(Host Player, Button(Ultimate)) == True;
 		Is Button Held(Host Player, Button(Ability 1)) == True;
-		Team Of(Host Player) == All Teams;
 	}
 
 	actions
@@ -1441,10 +1447,10 @@ rule("Map Completion: Save Team Scores on Round End")
 
 	conditions
 	{
+		Is Between Rounds == True;
 		Current Game Mode != Game Mode(Control);
 		Current Game Mode != Game Mode(Flashpoint);
 		Current Game Mode != Game Mode(Push);
-		Is Between Rounds == True;
 	}
 
 	actions
@@ -1497,10 +1503,10 @@ rule("Map Completion: Force Match End After Two Rounds (Assault, Escort and Hybr
 	conditions
 	{
 		Global.MapComp_ForceAsymTwoRounds != 2;
+		Is Between Rounds == True;
 		Current Game Mode != Game Mode(Control);
 		Current Game Mode != Game Mode(Flashpoint);
 		Current Game Mode != Game Mode(Push);
-		Is Between Rounds == True;
 		Match Round == 2;
 	}
 
@@ -1936,6 +1942,31 @@ rule("Logs: Calculate Hero Played Time (Subroutine)")
 	}
 }
 
+rule("Logs: Suspend Detailed Logs on Overload")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Logs_Type == 2;
+		Global.Logs_LoadLimit > 0;
+		Global.Logs_LoadSuspended == False;
+		Is Game In Progress == True;
+		(Global.Logs_ProtectPlayingHost == False || (Host Player != Null && Team Of(Host Player) == All Teams)) == True;
+		Server Load Average >= Global.Logs_LoadLimit;
+	}
+
+	actions
+	{
+		Wait(5, Abort When False);
+		Global.Logs_LoadSuspended = True;
+		Log To Inspector(Custom String(",detail_logging_suspended,{0},server_load,{1}", Global.Match_CurrentMatchTime, Server Load Average));
+	}
+}
+
 rule("Logs: Damage")
 {
 	event
@@ -1947,10 +1978,10 @@ rule("Logs: Damage")
 
 	conditions
 	{
-		Global.Logs_Type != 0;
 		Global.Logs_Type == 2;
-		(Global.Logs_ProtectPlayingHost == False || (Host Player != Null && Team Of(Host Player) == All Teams)) == True;
+		Global.Logs_LoadSuspended == False;
 		Is Game In Progress == True;
+		(Global.Logs_ProtectPlayingHost == False || (Host Player != Null && Team Of(Host Player) == All Teams)) == True;
 	}
 
 	actions
@@ -1978,8 +2009,8 @@ rule("Logs: Healing")
 	conditions
 	{
 		Global.Logs_Type != 0;
-		(Global.Logs_PlayerSummaryFrequency != 2 || ((Global.Logs_Type == 2) && (!Global.Logs_ProtectPlayingHost || (Host Player != Null && Team Of(Host Player) == All Teams)))) == True;
 		Is Game In Progress == True;
+		(Global.Logs_PlayerSummaryFrequency != 2 || ((Global.Logs_Type == 2 && !Global.Logs_LoadSuspended) && (!Global.Logs_ProtectPlayingHost || (Host Player != Null && Team Of(Host Player) == All Teams)))) == True;
 	}
 
 	actions
@@ -1987,7 +2018,7 @@ rule("Logs: Healing")
 		If(Global.Logs_PlayerSummaryFrequency != 2 && Healer != Null && Healer != Healee && Event Was Health Pack == False && Array Contains(Healer.Logs_HeroesPlayedArray, Hero Of(Healer)));
 			Healer.Logs_HealingDealtArray[Index Of Array Value(Healer.Logs_HeroesPlayedArray, Hero Of(Healer))] += Event Healing;
 		End;
-		If((Global.Logs_Type == 2) && (!Global.Logs_ProtectPlayingHost || (Host Player != Null && Team Of(Host Player) == All Teams)));
+		If((Global.Logs_Type == 2 && !Global.Logs_LoadSuspended) && (!Global.Logs_ProtectPlayingHost || (Host Player != Null && Team Of(Host Player) == All Teams)));
 			Log To Inspector(Custom String("{0}{1}", Custom String(",healing,{0},{1}", Global.Match_CurrentMatchTime, Custom String("{0},{1},{2}", Custom String(
 				"{0},{1},{2}", Team Of(Healer), Healer, Hero Of(Healer)), Custom String("{0},{1},{2}", Team Of(Healee), Healee, Hero Of(
 				Healee)), Custom String("{0},{1},{2}", Event Ability, Event Healing, Event Was Health Pack))),
@@ -2011,8 +2042,8 @@ rule("Logs: Offensive Assists")
 	conditions
 	{
 		Global.Logs_Type != 0;
-		Event Player.Logs_OffensiveAssists < Player Stat(Event Player, Offensive Assists);
 		Is Game In Progress == True;
+		Event Player.Logs_OffensiveAssists < Player Stat(Event Player, Offensive Assists);
 	}
 
 	actions
@@ -2040,8 +2071,8 @@ rule("Logs: Defensive Assists")
 	conditions
 	{
 		Global.Logs_Type != 0;
-		Event Player.Logs_DefensiveAssists < Player Stat(Event Player, Defensive Assists);
 		Is Game In Progress == True;
+		Event Player.Logs_DefensiveAssists < Player Stat(Event Player, Defensive Assists);
 	}
 
 	actions
@@ -2069,8 +2100,8 @@ rule("Logs: Ability 1 Used")
 	conditions
 	{
 		Global.Logs_Type != 0;
-		Is Using Ability 1(Event Player) == True;
 		Is Game In Progress == True;
+		Is Using Ability 1(Event Player) == True;
 	}
 
 	actions
@@ -2096,8 +2127,8 @@ rule("Logs: Ability 2 Used")
 	conditions
 	{
 		Global.Logs_Type != 0;
-		Is Using Ability 2(Event Player) == True;
 		Is Game In Progress == True;
+		Is Using Ability 2(Event Player) == True;
 	}
 
 	actions
@@ -2123,8 +2154,8 @@ rule("Logs: Ultimate Charged")
 	conditions
 	{
 		Global.Logs_Type != 0;
-		Ultimate Charge Percent(Event Player) == 100;
 		Is Game In Progress == True;
+		Ultimate Charge Percent(Event Player) == 100;
 	}
 
 	actions
@@ -2160,9 +2191,9 @@ rule("Logs: Ultimate Used")
 	conditions
 	{
 		Global.Logs_Type != 0;
+		Is Game In Progress == True;
 		Is Using Ultimate(Event Player) == True;
 		Hero Of(Event Player) != Hero(D.Va);
-		Is Game In Progress == True;
 	}
 
 	actions
@@ -2195,9 +2226,9 @@ rule("Logs: D.Va Remech/Self-Destruct Used")
 	conditions
 	{
 		Global.Logs_Type != 0;
+		Is Game In Progress == True;
 		Is Using Ultimate(Event Player) == True;
 		Hero Of(Event Player) == Hero(D.Va);
-		Is Game In Progress == True;
 	}
 
 	actions
@@ -2313,8 +2344,8 @@ rule("Logs: Player Stat Summary")
 	conditions
 	{
 		Global.Logs_Type != 0;
-		(Global.Logs_PlayerSummaryFrequency == 0 || (Global.Logs_PlayerSummaryFrequency == 1 && Is Match Complete)) == True;
 		Is Between Rounds == True;
+		(Global.Logs_PlayerSummaryFrequency == 0 || (Global.Logs_PlayerSummaryFrequency == 1 && Is Match Complete)) == True;
 	}
 
 	actions
