@@ -1,0 +1,371 @@
+{
+  "producer": "lazarusow",
+  "schema_version": 3,
+  "leading_comma": true,
+  "fields_exclude_event_type": true,
+  "events": {
+    "log_version": [
+      "producer",
+      "schema_version"
+    ],
+    "match_start": [
+      "match_time",
+      "map_name",
+      "map_type",
+      "team_1_name",
+      "team_2_name"
+    ],
+    "log_config": [
+      "match_time",
+      "logging_type",
+      "positions_enabled",
+      "protect_playing_host",
+      "overload_limit",
+      "overload_duration_seconds",
+      "payload_progress_increment",
+      "point_progress_increment",
+      "player_summary_frequency",
+      "hero_bans_enabled",
+      "robot_step_m"
+    ],
+    "round_start": [
+      "match_time",
+      "round_number",
+      "capturing_team",
+      "team_1_score",
+      "team_2_score",
+      "objective_index"
+    ],
+    "setup_complete": [
+      "match_time",
+      "round_number",
+      "match_time_remaining"
+    ],
+    "hero_bans": [
+      "match_time",
+      "round_number",
+      "team_1_ban",
+      "team_2_ban"
+    ],
+    "round_end": [
+      "match_time",
+      "round_number",
+      "capturing_team",
+      "team_1_score",
+      "team_2_score",
+      "objective_index",
+      "control_team_1_progress",
+      "control_team_2_progress",
+      "match_time_remaining"
+    ],
+    "match_end": [
+      "match_time",
+      "round_number",
+      "team_1_score",
+      "team_2_score"
+    ],
+    "point_progress": [
+      "match_time",
+      "round_number",
+      "capturing_team",
+      "objective_index",
+      "point_capture_progress"
+    ],
+    "payload_progress": [
+      "match_time",
+      "round_number",
+      "capturing_team",
+      "objective_index",
+      "payload_capture_progress"
+    ],
+    "push_progress": [
+      "match_time",
+      "round_number",
+      "robot_x",
+      "robot_y",
+      "robot_z",
+      "team_1_on_objective",
+      "team_2_on_objective"
+    ],
+    "objective_captured": [
+      "match_time",
+      "round_number",
+      "capturing_team",
+      "objective_index",
+      "control_team_1_progress",
+      "control_team_2_progress",
+      "match_time_remaining"
+    ],
+    "objective_updated": [
+      "match_time",
+      "round_number",
+      "previous_objective_index",
+      "current_objective_index"
+    ],
+    "kill": [
+      "match_time",
+      "attacker_team",
+      "attacker_name",
+      "attacker_hero",
+      "victim_team",
+      "victim_name",
+      "victim_hero",
+      "event_ability",
+      "event_damage",
+      "is_critical_hit",
+      "is_environmental",
+      "actor_x",
+      "actor_y",
+      "actor_z",
+      "target_x",
+      "target_y",
+      "target_z"
+    ],
+    "damage": [
+      "match_time",
+      "attacker_team",
+      "attacker_name",
+      "attacker_hero",
+      "victim_team",
+      "victim_name",
+      "victim_hero",
+      "event_ability",
+      "event_damage",
+      "is_critical_hit",
+      "is_environmental",
+      "actor_x",
+      "actor_y",
+      "actor_z",
+      "target_x",
+      "target_y",
+      "target_z"
+    ],
+    "healing": [
+      "match_time",
+      "healer_team",
+      "healer_name",
+      "healer_hero",
+      "healee_team",
+      "healee_name",
+      "healee_hero",
+      "event_ability",
+      "event_healing",
+      "is_health_pack",
+      "actor_x",
+      "actor_y",
+      "actor_z",
+      "target_x",
+      "target_y",
+      "target_z"
+    ],
+    "hero_spawn": [
+      "match_time",
+      "player_team",
+      "player_name",
+      "player_hero",
+      "previous_hero",
+      "hero_time_played",
+      "actor_x",
+      "actor_y",
+      "actor_z"
+    ],
+    "hero_swap": [
+      "match_time",
+      "player_team",
+      "player_name",
+      "player_hero",
+      "previous_hero",
+      "hero_time_played",
+      "actor_x",
+      "actor_y",
+      "actor_z"
+    ],
+    "detail_logging_suspended": [
+      "match_time",
+      "reason",
+      "server_load_average"
+    ],
+    "detail_logging_state": [
+      "match_time",
+      "round_number",
+      "enabled",
+      "reason"
+    ],
+    "offensive_assist": [
+      "match_time",
+      "player_team",
+      "player_name",
+      "player_hero",
+      "hero_duplicated",
+      "actor_x",
+      "actor_y",
+      "actor_z"
+    ],
+    "defensive_assist": [
+      "match_time",
+      "player_team",
+      "player_name",
+      "player_hero",
+      "hero_duplicated",
+      "actor_x",
+      "actor_y",
+      "actor_z"
+    ],
+    "ability_1_used": [
+      "match_time",
+      "player_team",
+      "player_name",
+      "player_hero",
+      "hero_duplicated",
+      "actor_x",
+      "actor_y",
+      "actor_z"
+    ],
+    "ability_2_used": [
+      "match_time",
+      "player_team",
+      "player_name",
+      "player_hero",
+      "hero_duplicated",
+      "actor_x",
+      "actor_y",
+      "actor_z"
+    ],
+    "ultimate_charged": [
+      "match_time",
+      "player_team",
+      "player_name",
+      "player_hero",
+      "hero_duplicated",
+      "ultimate_id",
+      "actor_x",
+      "actor_y",
+      "actor_z"
+    ],
+    "ultimate_start": [
+      "match_time",
+      "player_team",
+      "player_name",
+      "player_hero",
+      "hero_duplicated",
+      "ultimate_id",
+      "actor_x",
+      "actor_y",
+      "actor_z"
+    ],
+    "ultimate_end": [
+      "match_time",
+      "player_team",
+      "player_name",
+      "player_hero",
+      "hero_duplicated",
+      "ultimate_id",
+      "actor_x",
+      "actor_y",
+      "actor_z"
+    ],
+    "remech_charged": [
+      "match_time",
+      "player_team",
+      "player_name",
+      "player_hero",
+      "hero_duplicated",
+      "ultimate_id",
+      "actor_x",
+      "actor_y",
+      "actor_z"
+    ],
+    "dva_remech": [
+      "match_time",
+      "player_team",
+      "player_name",
+      "player_hero",
+      "ultimate_id",
+      "actor_x",
+      "actor_y",
+      "actor_z"
+    ],
+    "echo_duplicate_start": [
+      "match_time",
+      "player_team",
+      "player_name",
+      "player_hero",
+      "hero_duplicated",
+      "ultimate_id",
+      "actor_x",
+      "actor_y",
+      "actor_z"
+    ],
+    "echo_duplicate_end": [
+      "match_time",
+      "player_team",
+      "player_name",
+      "player_hero",
+      "ultimate_id",
+      "actor_x",
+      "actor_y",
+      "actor_z"
+    ],
+    "mercy_rez": [
+      "match_time",
+      "resurrecter_team",
+      "resurrecter_name",
+      "resurrecter_hero",
+      "resurrectee_team",
+      "resurrectee_name",
+      "resurrectee_hero",
+      "target_x",
+      "target_y",
+      "target_z"
+    ],
+    "respawn": [
+      "match_time",
+      "player_team",
+      "player_name",
+      "player_hero",
+      "actor_x",
+      "actor_y",
+      "actor_z"
+    ],
+    "player_stat": [
+      "match_time",
+      "round_number",
+      "player_team",
+      "player_name",
+      "player_hero",
+      "eliminations",
+      "final_blows",
+      "deaths",
+      "all_damage_dealt",
+      "barrier_damage_dealt",
+      "hero_damage_dealt",
+      "healing_dealt",
+      "healing_received",
+      "self_healing",
+      "damage_taken",
+      "damage_blocked",
+      "defensive_assists",
+      "offensive_assists",
+      "ultimates_earned",
+      "ultimates_used",
+      "multikill_best",
+      "multikills",
+      "solo_kills",
+      "objective_kills",
+      "environmental_kills",
+      "environmental_deaths",
+      "critical_hits",
+      "critical_hit_accuracy",
+      "scoped_accuracy",
+      "scoped_critical_hit_accuracy",
+      "scoped_critical_hit_kills",
+      "shots_fired",
+      "shots_hit",
+      "shots_missed",
+      "scoped_shots_fired",
+      "scoped_shots_hit",
+      "weapon_accuracy",
+      "hero_time_played"
+    ]
+  }
+}

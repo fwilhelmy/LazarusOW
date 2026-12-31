@@ -42,7 +42,11 @@ All logging settings are under **Workshop Settings > 6. Log Generator**.
 
 Push robot tracking (one-metre movement threshold) and respawn logging are automatic in Light and Full. The healing fallback accumulates non-self, non-health-pack healing when player summaries are enabled; it does not write individual healing events by itself. Setting a control point or payload increment to zero disables that progression stream.
 
-Event Positions appends XYZ fields directly to supported player events. Disabled or unavailable coordinates are represented by empty fields. Push robot coordinates are independent of the position toggle. The CSV schema is identified by `,log_version,lazarusow,2`; consumers of the older schema must account for trailing coordinate columns.
+Event Positions appends XYZ fields directly to supported player events. Disabled or unavailable coordinates are represented by empty fields. Push robot coordinates are independent of the position toggle. The CSV schema is identified by `,log_version,lazarusow,3`; consumers of the older schema must account for trailing coordinate columns.
+
+### Log contract and coverage
+
+See [LOG_CONTRACT.md](LOG_CONTRACT.md) and [log_schema.json](log_schema.json) for the exact schema 3 field order and consumer requirements. A `log_config` snapshot identifies the configured mode and options. A `detail_logging_state` record identifies effective combat logging eligibility at the beginning of each live round and whenever it changes, including host migration and overload. The direct combat protection checks remain unchanged. Schema 2 and legacy logs must remain readable; missing coverage metadata is not proof of full coverage.
 
 ### Hero bans
 
@@ -52,7 +56,7 @@ Light and Full logging record the selected bans at setup completion, immediately
 ,hero_bans,<match_time>,<round>,<team_1_ban>,<team_2_ban>
 ```
 
-Team fields identify the team selecting each ban, not an exclusive restriction on that team. Unselected or disabled bans are represented by `None`. Tentative choices and cancellations during setup are not logged. No existing CSV columns or settings are changed.
+Team fields identify the team selecting each ban, not an exclusive restriction on that team. Unselected or disabled built-in bans are represented by `None`. Use `log_config.hero_bans_enabled` to distinguish confirmed no selections from unknown native lobby restrictions. Tentative choices and cancellations during setup are not logged. No existing CSV columns or settings are changed.
 
 ## Automatic host protection
 
@@ -66,7 +70,7 @@ To test, select Full, start with a spectator host, transfer ownership to an acti
 
 In Full mode, if detailed logging is eligible to run and Server Load Average stays at or above the configured overload limit for five consecutive seconds during live play, detailed damage and healing logs are suspended for the remainder of the match. The wait aborts if any condition becomes false. The default threshold is 75%; set it to 0 to disable this protection. This threshold is a starting point, not a measured safe limit. The protection resets when a new match initializes.
 
-A single `,detail_logging_suspended,<match_time>,server_load,<average_load>` row marks the suspension. All other logging and the healing fallback remain active. Host migration protection is unchanged and operates independently. No gameplay speed, damage, healing or player controls are changed.
+A single `,detail_logging_suspended,<match_time>,server_load,<average_load>` diagnostic marks the suspension; the unified `detail_logging_state` record supplies the effective eligibility state for downstream coverage. All other logging and the healing fallback remain active. Host migration protection is unchanged and operates independently. No gameplay speed, damage, healing or player controls are changed.
 
 For testing, temporarily lower the threshold, select Full, and use a spectator host. Check that a sustained overload emits one marker and stops detailed damage/healing rows for the rest of the match, while other rows continue. Verify that a new match resets protection and that setting the threshold to zero disables overload protection. Restore the preferred threshold afterward.
 

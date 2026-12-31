@@ -137,6 +137,8 @@ variables
 		48: Logs_LastRobotPos
 		49: Logs_LoadLimit
 		50: Logs_LoadSuspended
+		51: Logs_LastDetailState
+		52: Logs_LastDetailRound
 		76: Logs_Type
 		78: Logs_CurrentObjectiveIndex
 		79: Logs_CurrentControlScoringTeam
@@ -390,6 +392,8 @@ rule("Initialisation: Match")
 	actions
 	{
 		Global.Logs_LoadSuspended = False;
+		Global.Logs_LastDetailState = -1;
+		Global.Logs_LastDetailRound = -1;
 		If(Global.Logs_Type == 0);
 			Disable Inspector Recording;
 		End;
@@ -1586,9 +1590,15 @@ rule("Logs: Match Start")
 	actions
 	{
 		Global.Logs_LastRobotPos = Vector(99999, 99999, 99999);
-		Log To Inspector(Custom String(",log_version,lazarusow,2"));
+		Log To Inspector(Custom String(",log_version,lazarusow,3"));
 		Log To Inspector(Custom String(",match_start,{0},{1}", Custom String("{0},{1},{2}", Global.Match_CurrentMatchTime, Current Map,
 			Current Game Mode), Custom String("{0},{1}", Team 1, Team 2)));
+		Log To Inspector(Custom String(",log_config,{0},{1},{2}", Custom String("{0},{1},{2}", Global.Match_CurrentMatchTime,
+			Global.Logs_Type == 2 ? Custom String("full") : Custom String("light"), Global.Logs_TrackPositions ? 1 : 0),
+			Custom String("{0},{1},{2}", Global.Logs_ProtectPlayingHost ? 1 : 0, Global.Logs_LoadLimit, 5), Custom String("{0},{1},{2}",
+			Custom String("{0},{1}", Global.Logs_PayloadCaptureProgressStep, Global.Logs_PointCaptureProgressStep),
+			Global.Logs_PlayerSummaryFrequency == 0 ? Custom String("round") : (Global.Logs_PlayerSummaryFrequency == 1 ? Custom String("match") : Custom String("off")),
+			Custom String("{0},{1}", Global.Ban_Enabled ? 1 : 0, 1))));
 	}
 }
 
@@ -1967,6 +1977,31 @@ rule("Logs: Suspend Detailed Logs on Overload")
 		Wait(5, Abort When False);
 		Global.Logs_LoadSuspended = True;
 		Log To Inspector(Custom String(",detail_logging_suspended,{0},server_load,{1}", Global.Match_CurrentMatchTime, Server Load Average));
+	}
+}
+
+rule("Logs: Detailed Logging State")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Logs_Type != 0;
+		Is Game In Progress == True;
+		(Global.Logs_LastDetailRound != Match Round || Global.Logs_LastDetailState != (Global.Logs_Type != 2 ? 0 : (Global.Logs_LoadSuspended ? 4 : (Global.Logs_ProtectPlayingHost ? (Host Player == Null ? 3 : (Team Of(Host Player) == All Teams ? 1 : 2)) : 1)))) == True;
+	}
+
+	actions
+	{
+		Global.Logs_LastDetailState = (Global.Logs_Type != 2 ? 0 : (Global.Logs_LoadSuspended ? 4 : (Global.Logs_ProtectPlayingHost ? (Host Player == Null ? 3 : (Team Of(Host Player) == All Teams ? 1 : 2)) : 1)));
+		Global.Logs_LastDetailRound = Match Round;
+		Log To Inspector(Custom String(",detail_logging_state,{0},{1},{2}", Custom String("{0},{1}", Global.Match_CurrentMatchTime,
+			Match Round), Global.Logs_LastDetailState == 1 ? 1 : 0, Global.Logs_LastDetailState == 1 ? Custom String("full") :
+			(Global.Logs_LastDetailState == 0 ? Custom String("light") : (Global.Logs_LastDetailState == 2 ? Custom String("playing_host") :
+			(Global.Logs_LastDetailState == 3 ? Custom String("host_unavailable") : Custom String("server_load"))))));
 	}
 }
 
