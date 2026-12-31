@@ -1,0 +1,2374 @@
+settings
+{
+	main
+	{
+		Description: "LazarusOW v0.1 | OWDB Scrim + LogTime 1.60 + ScrimTime 1.69 | workshop.codes/scrimtime | workshop.codes/logtime"
+		Mode Name: "LazarusOW"
+	}
+
+	lobby
+	{
+		Map Rotation: After A Game
+		Max Spectators: 12
+		Pause Game On Player Disconnect: Yes
+		Return To Lobby: After A Game
+	}
+
+	modes
+	{
+		Clash
+		{
+			Capture Speed Modifier: 45%
+
+			enabled maps
+			{
+			}
+		}
+
+		Control
+		{
+			Score To Win: 3
+
+			enabled maps
+			{
+			}
+		}
+
+		Escort
+		{
+			enabled maps
+			{
+			}
+		}
+
+		Flashpoint
+		{
+			Score To Win: 5
+
+			enabled maps
+			{
+			}
+		}
+
+		Hybrid
+		{
+			enabled maps
+			{
+			}
+		}
+
+		Push
+		{
+			enabled maps
+			{
+				New Queen Street 972777519512068197 972777519512068154
+			}
+		}
+
+		General
+		{
+			Competitive Rules: On
+			Game Mode Start: Immediately
+			Tank Role Passive Health Bonus: Always Enabled
+		}
+	}
+
+	workshop
+	{
+		Add Setup Time: [4]
+		Command: [5]
+		Defender Teleport: [6]
+		Enable Log Generator: On
+		Control Point Progress Increment: 33.300
+		Payload Progress Increment: 10.000
+	}
+}
+
+variables
+{
+	global:
+		0: Keybind_ButtonArray
+		1: Keybind_Command
+		2: Keybind_Ready
+		3: Keybind_DefenderTeleport
+		4: Keybind_AddSetupTime
+		5: Colour_TeamOne
+		6: Colour_TeamTwo
+		7: Colour_TextTypeA
+		8: Colour_TextTypeB
+		9: Colour_TextTypeC
+		10: Match_CurrentMatchTime
+		11: Setup_RemoveAssemblingHeroes
+		12: Setup_SetupTimeOverride
+		13: Setup_AllowDefendersTeleport
+		14: ReadyUp_FreqMode
+		15: ReadyUp_CaptainMode
+		16: ReadyUp_EnableReadyVoiceLine
+		17: ReadyUp_MinimumPlayersToStart
+		18: ReadyUp_SetupCountdownTime
+		19: ReadyUp_FreezeSetupTime
+		20: ReadyUp_AllowForceTeamReady
+		21: ReadyUp_ForceTeamReadyHoldTime
+		22: MapComp_EnableMapCompletion
+		23: MapComp_ForceAsymTwoRounds
+		24: MapComp_ForceControlThreeRounds
+		25: MapComp_ForceFlashpointFiveCaps
+		26: MapComp_TeamOneScore
+		27: MapComp_TeamTwoScore
+		28: Scoreboard_EnableScoreboard
+		29: Scoreboard_AllowHideScoreboard
+		30: Scoreboard_HideScoreboardID
+		31: Scoreboard_DisplayLegend
+		32: Scoreboard_GroupMode
+		33: Scoreboard_Size
+		34: Scoreboard_DisplayMatchTime
+		35: SetupAddTime_CaptainMode
+		36: SetupAddTime_Step
+		37: SetupAddTime_Max
+		38: Ban_Enabled
+		39: Ban_Team1
+		40: Ban_Team2
+		41: Keybind_BanHero
+		42: Debug_DisplayServerLoad
+		43: Ban_HudTo
+		44: Keybind_ClearBan
+		76: Logs_EnableLogGenerator
+		77: Logs_OutputFormat
+		78: Logs_CurrentObjectiveIndex
+		79: Logs_CurrentControlScoringTeam
+		80: Logs_TrackKills
+		81: Logs_TrackHeroSwaps
+		82: Logs_TrackObjectiveCapture
+		83: Logs_PointCaptureProgressStep
+		84: Logs_PayloadCaptureProgressStep
+		85: Logs_PointCaptureProgress
+		86: Logs_PayloadCaptureProgress
+		87: Logs_TrackAbilities
+		88: Logs_TrackUltimates
+		89: Logs_TrackOffensiveAssists
+		90: Logs_TrackDefensiveAssists
+		91: Logs_TrackDamage
+		92: Logs_TrackHealing
+		93: Logs_TrackDvaDemechs
+		94: Logs_TrackEchoDuplicates
+		95: Logs_TrackMercyRez
+		96: Logs_TrackRoundStartEnd
+		97: Logs_TrackMatchStartEnd
+		98: Logs_PlayerSummaryFrequency
+		99: Logs_PlayerSummaryCount
+
+	player:
+		0: ReadyUp_PlayerReady
+		1: ReadyUp_CurrentHoldTime
+		90: Logs_LastHero
+		91: Logs_LastHeroTime
+		92: Logs_HeroesPlayedTimeArray
+		93: Logs_HeroesPlayedArray
+		94: Logs_OffensiveAssists
+		95: Logs_DefensiveAssists
+		96: Logs_CurrentHeroIterator
+		97: Logs_CurrentHeroIterated
+		98: Logs_UltimateID
+		99: Logs_DuplicateID
+}
+
+subroutines
+{
+	0: Ban_Apply
+	1: Ban_DrawRows
+	2: CalcHeroPlayedTime
+}
+
+rule("Subroutine: Apply hero bans")
+{
+	event
+	{
+		Subroutine;
+		Ban_Apply;
+	}
+
+	actions
+	{
+		"choose a different hero and respawn\" - which doubles as the visible\nconfirmation that the ban took. `null` never equals a hero, so one ban,\ntwo bans and none all fall out of the same filter."
+		If(Global.Ban_Team1 == Null && Global.Ban_Team2 == Null);
+			Reset Player Hero Availability(All Players(All Teams));
+		Else;
+			Set Player Allowed Heroes(All Players(All Teams), Filtered Array(All Heroes,
+				Current Array Element != Global.Ban_Team1 && Current Array Element != Global.Ban_Team2));
+		End;
+	}
+}
+
+rule("Settings: Debug Options")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	actions
+	{
+		"Default OFF: with the setting false the rule's condition never holds, no\nHUD text is created, and this costs nothing in a normal scrim. Panel 8 keeps debug separate from the restored Log Generator."
+		Global.Debug_DisplayServerLoad = Workshop Setting Toggle(Custom String("8. Debug"), Custom String("Display Server Load"), False,
+			0);
+	}
+}
+
+rule("Settings: Hero Ban Options")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	actions
+	{
+		Global.Ban_Enabled = Workshop Setting Toggle(Custom String("1. Hero Bans"), Custom String("Enable Hero Bans"), True, 0);
+	}
+}
+
+rule("Settings: Ready Up Options")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	actions
+	{
+		Global.ReadyUp_FreqMode = Workshop Setting Combo(Custom String("2. Ready Up System"), Custom String("Enable Ready Up System"), 0,
+			Array(Custom String("Every Round"), Custom String("Only Round One"), Custom String("Off")), 0);
+		Global.ReadyUp_CaptainMode = Workshop Setting Combo(Custom String("2. Ready Up System"), Custom String("Who Needs To Ready Up"), 0,
+			Array(Custom String("All Players"), Custom String("Only Players in First Slot")), 1);
+		Global.ReadyUp_AllowForceTeamReady = Workshop Setting Toggle(Custom String("2. Ready Up System"), Custom String(
+			"Allow Players to Force Team Ready"), True, 2);
+		Global.ReadyUp_ForceTeamReadyHoldTime = Workshop Setting Integer(Custom String("2. Ready Up System"), Custom String(
+			"Force Team Ready Button Hold Time"), 3, 1, 5, 3);
+		Global.ReadyUp_SetupCountdownTime = Workshop Setting Integer(Custom String("2. Ready Up System"), Custom String("Countdown Timer"),
+			5, 5, 10, 4);
+		Global.ReadyUp_MinimumPlayersToStart = Workshop Setting Integer(Custom String("2. Ready Up System"), Custom String(
+			"Minimum Number of Players in Game"), 10, 1, 10, 5);
+		Global.ReadyUp_FreezeSetupTime = Workshop Setting Toggle(Custom String("2. Ready Up System"), Custom String("Freeze Setup Timer"),
+			False, 6);
+		Global.ReadyUp_EnableReadyVoiceLine = Workshop Setting Toggle(Custom String("2. Ready Up System"), Custom String(
+			"Play Voice Line When Readying"), True, 7);
+	}
+}
+
+rule("Settings: Setup Phase Options")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	actions
+	{
+		Global.Setup_RemoveAssemblingHeroes = Workshop Setting Toggle(Custom String("3. Setup Phase"), Custom String(
+			"Remove Assembling Heroes Phase"), True, 0);
+		Global.Setup_AllowDefendersTeleport = Workshop Setting Toggle(Custom String("3. Setup Phase"), Custom String(
+			"Allow Defenders to Teleport Between Objective and Spawn"), True, 1);
+		Global.Setup_SetupTimeOverride = Workshop Setting Integer(Custom String("3. Setup Phase"), Custom String("Base Setup Time"), 60,
+			45, 300, 2);
+		Global.SetupAddTime_CaptainMode = Workshop Setting Combo(Custom String("3. Setup Phase"), Custom String("Who Can Add Setup Time"),
+			0, Array(Custom String("All Players"), Custom String("Only Players in First Slot"), Custom String("Off")), 3);
+		Global.SetupAddTime_Step = Workshop Setting Integer(Custom String("3. Setup Phase"), Custom String("Setup Time Added"), 30, 1, 60,
+			4);
+		Global.SetupAddTime_Max = Workshop Setting Integer(Custom String("3. Setup Phase"), Custom String("Setup Time Maximum"), 90, 45,
+			600, 5);
+	}
+}
+
+rule("Settings: Map Completion Options")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	actions
+	{
+		Global.MapComp_EnableMapCompletion = Workshop Setting Toggle(Custom String("4. Map Completion"), Custom String(
+			"Ensure Full Map is Attacked on Round 2 for Assault󠀬 Escort and Hybrid Maps"), True, 0);
+		Global.MapComp_ForceAsymTwoRounds = Workshop Setting Combo(Custom String("4. Map Completion"), Custom String(
+			"End Assault󠀬 Escort and Hybrid Maps After Two Rounds"), 0, Array(Custom String("If either team fails to complete map"),
+			Custom String("Always"), Custom String("Off")), 1);
+		Global.MapComp_ForceControlThreeRounds = Workshop Setting Toggle(Custom String("4. Map Completion"), Custom String(
+			"End Control Maps After Three Rounds"), True, 2);
+		Global.MapComp_ForceFlashpointFiveCaps = Workshop Setting Toggle(Custom String("4. Map Completion"), Custom String(
+			"End Flashpoint Maps After Five Captures"), True, 3);
+	}
+}
+
+rule("Settings: Spectator Scoreboard Options")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	actions
+	{
+		Global.Scoreboard_EnableScoreboard = Workshop Setting Toggle(Custom String("5. Spectator Scoreboard"), Custom String(
+			"Enable Spectator Scoreboard"), True, 0);
+		Global.Scoreboard_Size = Workshop Setting Combo(Custom String("5. Spectator Scoreboard"), Custom String("Size"), 0, Array(
+			Custom String("Small"), Custom String("Medium"), Custom String("Large")), 1);
+		Global.Scoreboard_GroupMode = Workshop Setting Combo(Custom String("5. Spectator Scoreboard"), Custom String(
+			"Player Grouping Style"), 0, Array(Custom String("Group by role, sort by team"), Custom String("Group by team, sort by role"),
+			Custom String("Group by team, sort by slot")), 2);
+		Global.Scoreboard_DisplayLegend = Workshop Setting Toggle(Custom String("5. Spectator Scoreboard"), Custom String(
+			"Display Legend"), True, 3);
+		Global.Scoreboard_DisplayMatchTime = Workshop Setting Toggle(Custom String("5. Spectator Scoreboard"), Custom String(
+			"Display Match Time"), True, 4);
+		Global.Scoreboard_AllowHideScoreboard = Workshop Setting Toggle(Custom String("5. Spectator Scoreboard"), Custom String(
+			"Allow Host Spectator to Toggle Scoreboard"), True, 5);
+	}
+}
+
+rule("Settings: Keybind Options")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	actions
+	{
+		Global.Keybind_ButtonArray = Array(Button(Primary Fire), Button(Secondary Fire), Button(Ability 1), Button(Ability 2), Button(
+			Ultimate), Button(Interact), Button(Jump), Button(Crouch), Button(Melee), Button(Reload));
+		Global.Keybind_Command = Global.Keybind_ButtonArray[Workshop Setting Combo(Custom String("7. Keybinds"), Custom String("Command"),
+			5, Array(Custom String("Primary Fire"), Custom String("Secondary Fire"), Custom String("Ability 1"), Custom String(
+			"Ability 2"), Custom String("Ultimate"), Custom String("Interact"), Custom String("Jump"), Custom String("Crouch"),
+			Custom String("Melee"), Custom String("Reload")), 0)];
+		Global.Keybind_Ready = Global.Keybind_ButtonArray[Workshop Setting Combo(Custom String("7. Keybinds"), Custom String(
+			"Ready Up Toggle 󠀯 Force Team Ready"), 9, Array(Custom String("Primary Fire"), Custom String("Secondary Fire"), Custom String(
+			"Ability 1"), Custom String("Ability 2"), Custom String("Ultimate"), Custom String("Interact"), Custom String("Jump"),
+			Custom String("Crouch"), Custom String("Melee"), Custom String("Reload")), 1)];
+		Global.Keybind_DefenderTeleport = Global.Keybind_ButtonArray[Workshop Setting Combo(Custom String("7. Keybinds"), Custom String(
+			"Defender Teleport"), 6, Array(Custom String("Primary Fire"), Custom String("Secondary Fire"), Custom String("Ability 1"),
+			Custom String("Ability 2"), Custom String("Ultimate"), Custom String("Interact"), Custom String("Jump"), Custom String(
+			"Crouch"), Custom String("Melee"), Custom String("Reload")), 2)];
+		Global.Keybind_AddSetupTime = Global.Keybind_ButtonArray[Workshop Setting Combo(Custom String("7. Keybinds"), Custom String(
+			"Add Setup Time"), 4, Array(Custom String("Primary Fire"), Custom String("Secondary Fire"), Custom String("Ability 1"),
+			Custom String("Ability 2"), Custom String("Ultimate"), Custom String("Interact"), Custom String("Jump"), Custom String(
+			"Crouch"), Custom String("Melee"), Custom String("Reload")), 3)];
+		Global.Keybind_BanHero = Global.Keybind_ButtonArray[Workshop Setting Combo(Custom String("7. Keybinds"), Custom String("Ban Hero"),
+			8, Array(Custom String("Primary Fire"), Custom String("Secondary Fire"), Custom String("Ability 1"), Custom String(
+			"Ability 2"), Custom String("Ultimate"), Custom String("Interact"), Custom String("Jump"), Custom String("Crouch"),
+			Custom String("Melee"), Custom String("Reload")), 4)];
+		Global.Keybind_ClearBan = Global.Keybind_ButtonArray[Workshop Setting Combo(Custom String("7. Keybinds"), Custom String(
+			"Clear Hero Ban"), 7, Array(Custom String("Primary Fire"), Custom String("Secondary Fire"), Custom String("Ability 1"),
+			Custom String("Ability 2"), Custom String("Ultimate"), Custom String("Interact"), Custom String("Jump"), Custom String(
+			"Crouch"), Custom String("Melee"), Custom String("Reload")), 5)];
+	}
+}
+
+rule("Settings: Log Options")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	actions
+	{
+		Global.Logs_EnableLogGenerator = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Enable Log Generator"),
+			True, 0);
+		Global.Logs_OutputFormat = Workshop Setting Combo(Custom String("6. Log Generator"), Custom String("Output Format"), 0, Array(
+			Custom String("CSV")), 1);
+		Global.Logs_TrackKills = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Kills and Deaths"), True, 2);
+		Global.Logs_TrackOffensiveAssists = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Offensive Assists"),
+			True, 3);
+		Global.Logs_TrackDefensiveAssists = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Defensive Assists"),
+			True, 4);
+		Global.Logs_TrackHeroSwaps = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Hero Swaps"), True, 5);
+		Global.Logs_TrackUltimates = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Ultimates"), True, 6);
+		Global.Logs_TrackAbilities = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Abilities*"), False, 7);
+		Global.Logs_TrackDamage = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Damage*"), False, 8);
+		Global.Logs_TrackHealing = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Healing*"), False, 9);
+		Global.Logs_TrackDvaDemechs = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("D.Va Demechs & Remechs"),
+			True, 10);
+		Global.Logs_TrackEchoDuplicates = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Echo Duplicates"),
+			True, 11);
+		Global.Logs_TrackMercyRez = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Mercy Resurrects"), True,
+			12);
+		Global.Logs_TrackMatchStartEnd = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Match Start & End"),
+			True, 13);
+		Global.Logs_TrackRoundStartEnd = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Round Start & End"),
+			True, 14);
+		Global.Logs_TrackObjectiveCapture = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Objective Captures"),
+			True, 15);
+		Global.Logs_PointCaptureProgressStep = Workshop Setting Real(Custom String("6. Log Generator"), Custom String(
+			"Control Point Progress Increment"), 33.333, 0, 100, 16);
+		Global.Logs_PayloadCaptureProgressStep = Workshop Setting Real(Custom String("6. Log Generator"), Custom String(
+			"Payload Progress Increment"), 10, 0, 100, 17);
+		Global.Logs_PlayerSummaryFrequency = Workshop Setting Combo(Custom String("6. Log Generator"), Custom String(
+			"Player Stat Summary Frequency"), 0, Array(Custom String("Every Round End"), Custom String("Only Match End"), Custom String(
+			"Off")), 18);
+	}
+}
+
+rule("Initialisation: Match")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	actions
+	{
+		If(!Global.Logs_EnableLogGenerator);
+			Disable Inspector Recording;
+		End;
+	}
+}
+
+rule("Initialisation: Colours")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	actions
+	{
+		Global.Colour_TeamOne = Custom Color(50, 185, 240, 255);
+		Global.Colour_TeamTwo = Custom Color(250, 5, 30, 255);
+		Global.Colour_TextTypeA = Custom Color(255, 255, 255, 255);
+		Global.Colour_TextTypeB = Custom Color(255, 155, 0, 255);
+		Global.Colour_TextTypeC = Custom Color(40, 205, 60, 255);
+	}
+}
+
+rule("Initialisation: Player")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	actions
+	{
+		Event Player.ReadyUp_PlayerReady = False;
+		Event Player.Logs_HeroesPlayedArray = Empty Array;
+	}
+}
+
+rule("HUD Setup: Setup Info")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.ReadyUp_FreqMode != 2;
+		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
+		Is In Setup == True;
+	}
+
+	actions
+	{
+		Create HUD Text(All Players(All Teams), Null, Null, Custom String("LAZARUSOW"), Left, 0, Null, Null, Global.Colour_TextTypeB,
+			Visible To and String, Default Visibility);
+		Create HUD Text(All Players(All Teams), Null, Custom String("Countdown will start when"), Null, Left, 0.100, Null,
+			Global.Colour_TextTypeA, Null, Visible To and String, Default Visibility);
+		Create HUD Text(All Players(All Teams), Null, Global.ReadyUp_CaptainMode == 1 ? Custom String("both teams are ready")
+			: Custom String("all players are ready [{0}/{1}]", Count Of(Filtered Array(All Players(All Teams),
+			Current Array Element.ReadyUp_PlayerReady)), Max(Number Of Players(All Teams), Global.ReadyUp_MinimumPlayersToStart)), Null,
+			Left, 0.100, Null, Global.Colour_TextTypeA, Null, Visible To and String, Default Visibility);
+		Create HUD Text(All Players(All Teams), Null, Null, Team 1, Left, 1, Null, Null, Global.Colour_TeamOne, Visible To and String,
+			Default Visibility);
+		Create HUD Text(All Players(All Teams), Null, Null, Team 2, Left, 3, Null, Null, Global.Colour_TeamTwo, Visible To and String,
+			Default Visibility);
+	}
+}
+
+rule("HUD Setup: Ready Toggle")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.ReadyUp_FreqMode != 2;
+		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
+		Is In Setup == True;
+	}
+
+	actions
+	{
+		If(Global.ReadyUp_CaptainMode == 0 || (Global.ReadyUp_CaptainMode == 1 && Slot Of(Event Player) == 0));
+			Create HUD Text(All Players(All Teams), Null, Custom String(" {0} {1}", Event Player.ReadyUp_PlayerReady ? Custom String("●")
+				: Custom String("○"), Event Player), Null, Left, (Team Of(Event Player) == Team 1 ? 2 : 4) + Slot Of(Event Player) * 0.100,
+				Null, Event Player.ReadyUp_PlayerReady ? Global.Colour_TextTypeC : Global.Colour_TextTypeB, Null, Visible To String and Color,
+				Visible Always);
+			Create HUD Text(Event Player, Null, Null, Event Player.ReadyUp_PlayerReady ? Custom String("You are readied up") : Custom String(
+				"You are not readied up"), Top, 5.100, Null, Null,
+				Event Player.ReadyUp_PlayerReady ? Global.Colour_TextTypeC : Global.Colour_TextTypeB, String and Color, Visible Never);
+			If(Global.ReadyUp_CaptainMode == 0 && Global.ReadyUp_AllowForceTeamReady);
+				Create HUD Text(Event Player, Null, Custom String("[{0} + {1}] {2}", Input Binding String(Global.Keybind_Command),
+					Input Binding String(Global.Keybind_Ready), Event Player.ReadyUp_PlayerReady ? Custom String(
+					"(Press) Unready / (Hold) Force Team Ready") : Custom String("(Press) Ready Up / (Hold) Force Team Ready")), Null, Top, 5.200,
+					Null, Is Button Held(Event Player, Global.Keybind_Command) && Is Button Held(Event Player, Global.Keybind_Ready)
+					? Global.Colour_TextTypeB : Global.Colour_TextTypeA, Null, String and Color, Visible Never);
+			Else;
+				Create HUD Text(Event Player, Null, Custom String("[{0} + {1}] {2}", Input Binding String(Global.Keybind_Command),
+					Input Binding String(Global.Keybind_Ready), Event Player.ReadyUp_PlayerReady ? Custom String("Unready") : Custom String(
+					"Ready Up")), Null, Top, 5.200, Null, Is Button Held(Event Player, Global.Keybind_Command) && Is Button Held(Event Player,
+					Global.Keybind_Ready) ? Global.Colour_TextTypeB : Global.Colour_TextTypeA, Null, String and Color, Visible Never);
+	}
+}
+
+rule("HUD Setup: Force Ready Hold Bar")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.ReadyUp_FreqMode != 2;
+		Global.ReadyUp_AllowForceTeamReady == True;
+	}
+
+	actions
+	{
+		Create Progress Bar HUD Text(Event Player.ReadyUp_CurrentHoldTime >= 0.200 ? Event Player : Null,
+			Event Player.ReadyUp_CurrentHoldTime / Global.ReadyUp_ForceTeamReadyHoldTime * 100, Null, Top, 5.500, Global.Colour_TextTypeA,
+			Null, Visible To Values and Color, Visible Never);
+	}
+}
+
+rule("HUD Setup: Defender Teleport")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Setup_AllowDefendersTeleport == True;
+		Is In Setup == True;
+		Current Game Mode != Game Mode(Push);
+		Is Team On Defense(Team Of(Event Player)) == True;
+	}
+
+	actions
+	{
+		Create HUD Text(Event Player, Null, Custom String("[{0} + {1}] {2}", Input Binding String(Global.Keybind_Command),
+			Input Binding String(Global.Keybind_DefenderTeleport), Is In Spawn Room(Event Player) ? Custom String(
+			"Teleport to the objective") : Custom String("Teleport back to spawn")), Null, Top, 5.300, Null, Is Button Held(Event Player,
+			Global.Keybind_Command) && Is Button Held(Event Player, Global.Keybind_DefenderTeleport)
+			? Global.Colour_TextTypeB : Global.Colour_TextTypeA, Null, String and Color, Visible Never);
+	}
+}
+
+rule("HUD Setup: Add Setup Time")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.ReadyUp_FreqMode != 2;
+		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
+		Global.SetupAddTime_CaptainMode != 2;
+		Is In Setup == True;
+	}
+
+	actions
+	{
+		If(Slot Of(Event Player) == 0 || Global.SetupAddTime_CaptainMode == 0);
+			Create HUD Text(Event Player, Null, Custom String("[{0} + {1}] Add {2} sec to setup timer", Input Binding String(
+				Global.Keybind_Command), Input Binding String(Global.Keybind_AddSetupTime), Global.SetupAddTime_Step), Null, Top, 5.400, Null,
+				Is Button Held(Event Player, Global.Keybind_Command) && Is Button Held(Event Player, Global.Keybind_AddSetupTime)
+				? Global.Colour_TextTypeB : Global.Colour_TextTypeA, Null, String and Color, Visible Never);
+		Else;
+			Create HUD Text(Event Player, Null, Custom String("{0} and {1} can add {2} sec to the setup timer", Players In Slot(0, Team 1),
+				Players In Slot(0, Team 2), Global.SetupAddTime_Step), Null, Top, 5.400, Null, Global.Colour_TextTypeA, Null, String,
+				Visible Never);
+	}
+}
+
+rule("HUD Setup: Ban Hero")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Ban_Enabled == True;
+		Is In Setup == True;
+	}
+
+	actions
+	{
+		"style, so the ban reads as part of the setup controls rather than a\nsecret. SpecVisibility.NEVER: it is an instruction to the player holding\nthe keys, not something a spectator or the capture tool should see."
+		Create HUD Text(Event Player, Null, Custom String("[{0} + {1}] Ban {2} for both teams", Input Binding String(
+			Global.Keybind_Command), Input Binding String(Global.Keybind_BanHero), Hero Of(Event Player)), Null, Top, 5.500, Null,
+			Is Button Held(Event Player, Global.Keybind_Command) && Is Button Held(Event Player, Global.Keybind_BanHero)
+			? Global.Colour_TextTypeB : Global.Colour_TextTypeA, Null, String and Color, Visible Never);
+	}
+}
+
+rule("HUD Setup: Clear Ban")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Ban_Enabled == True;
+		Is In Setup == True;
+	}
+
+	actions
+	{
+		"fire once per phase, not once per state change.\n\nThe hero is not named here: the per-team \"BAN:\" lines in the ready-up\nblock already say what is banned, and repeating it is what forced the\nstate-dependent condition in the first place."
+		Create HUD Text(Event Player, Null, Custom String("[{0} + {1}] Clear your team's hero ban", Input Binding String(
+			Global.Keybind_Command), Input Binding String(Global.Keybind_ClearBan)), Null, Top, 5.600, Null, Is Button Held(Event Player,
+			Global.Keybind_Command) && Is Button Held(Event Player, Global.Keybind_ClearBan)
+			? Global.Colour_TextTypeB : Global.Colour_TextTypeA, Null, String and Color, Visible Never);
+	}
+}
+
+rule("Setup: Remove Assembling Heroes")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Setup_RemoveAssemblingHeroes == True;
+		Is Assembling Heroes == True;
+	}
+
+	actions
+	{
+		Set Match Time(1);
+	}
+}
+
+rule("Setup: Override Setup Time")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Is In Setup == True;
+	}
+
+	actions
+	{
+		Wait(0.016, Ignore Condition);
+		Set Match Time(Global.Setup_SetupTimeOverride);
+	}
+}
+
+rule("Setup: Freeze Setup Time")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.ReadyUp_FreqMode != 2;
+		Global.ReadyUp_FreezeSetupTime == True;
+		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
+		Is In Setup == True;
+	}
+
+	actions
+	{
+		Pause Match Time;
+	}
+}
+
+rule("Setup: Add Setup Time")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.ReadyUp_FreqMode != 2;
+		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
+		Global.SetupAddTime_CaptainMode != 2;
+		Is In Setup == True;
+		(Slot Of(Event Player) == 0 || Global.SetupAddTime_CaptainMode == 0) == True;
+		Is Button Held(Event Player, Global.Keybind_Command) == True;
+		Is Button Held(Event Player, Global.Keybind_AddSetupTime) == True;
+	}
+
+	actions
+	{
+		If(Match Time < Global.SetupAddTime_Max);
+			If(Is In Setup);
+				Set Match Time(Min(Global.SetupAddTime_Max + 0.900, Global.SetupAddTime_Step + Match Time));
+				Small Message(All Players(All Teams), Custom String("{0} added {1} sec to setup timer", Event Player, Global.SetupAddTime_Step));
+			End;
+		Else;
+			Small Message(Event Player, Custom String("Setup timer cannot be extended beyond {0}:{1}{2}", Round To Integer(
+				Global.SetupAddTime_Max / 60, Down), Global.SetupAddTime_Max % 60 < 10 ? Custom String("0") : Custom String(""),
+				Round To Integer(Global.SetupAddTime_Max % 60, Down)));
+	}
+}
+
+rule("Setup: Teleport to Objective/Spawn (Defenders Only)")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Setup_AllowDefendersTeleport == True;
+		Current Game Mode != Game Mode(Push);
+		Is Team On Defense(Team Of(Event Player)) == True;
+		Is In Setup == True;
+		Is Button Held(Event Player, Global.Keybind_Command) == True;
+		Is Button Held(Event Player, Global.Keybind_DefenderTeleport) == True;
+	}
+
+	actions
+	{
+		If(Is In Spawn Room(Event Player));
+			If(Nearest Walkable Position(Objective Position(Objective Index)) != Null);
+				Teleport(Event Player, Nearest Walkable Position(Objective Position(Objective Index)));
+				Small Message(Event Player, Custom String("Teleported to objective"));
+			Else;
+				Small Message(Event Player, Custom String("Unable to teleport, please try again later"));
+			End;
+		Else;
+			Teleport(Event Player, Spawn Points(Team Of(Event Player)));
+			Small Message(Event Player, Custom String("Teleported to spawn"));
+	}
+}
+
+rule("Setup: Toggle Player Ready / Force Team Ready")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.ReadyUp_FreqMode != 2;
+		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
+		(Slot Of(Event Player) == 0 || Global.ReadyUp_CaptainMode == 0) == True;
+		Is In Setup == True;
+		Is Button Held(Event Player, Global.Keybind_Command) == True;
+		Is Button Held(Event Player, Global.Keybind_Ready) == True;
+	}
+
+	actions
+	{
+		If(Global.ReadyUp_CaptainMode == 0 && Global.ReadyUp_AllowForceTeamReady);
+			Event Player.ReadyUp_CurrentHoldTime = 0;
+			Chase Player Variable Over Time(Event Player, ReadyUp_CurrentHoldTime, Global.ReadyUp_ForceTeamReadyHoldTime,
+				Global.ReadyUp_ForceTeamReadyHoldTime, None);
+			Wait Until(!(Is Button Held(Event Player, Global.Keybind_Command) && Is Button Held(Event Player, Global.Keybind_Ready)),
+				Global.ReadyUp_ForceTeamReadyHoldTime);
+			Stop Chasing Player Variable(Event Player, ReadyUp_CurrentHoldTime);
+			Event Player.ReadyUp_CurrentHoldTime = 0;
+			If(Is Button Held(Event Player, Global.Keybind_Command) && Is Button Held(Event Player, Global.Keybind_Ready));
+				If(Is In Setup);
+					Small Message(All Players(All Teams), Custom String("{0} set all players on {1} ready", Event Player, Team Of(Event Player)));
+					All Players(Team Of(Event Player)).ReadyUp_PlayerReady = True;
+					If(Global.ReadyUp_EnableReadyVoiceLine);
+						Communicate(Event Player, Go);
+					End;
+				End;
+				Abort;
+			End;
+		End;
+		If(Event Player.ReadyUp_PlayerReady);
+			Event Player.ReadyUp_PlayerReady = False;
+		Else;
+			Event Player.ReadyUp_PlayerReady = True;
+			If(Global.ReadyUp_EnableReadyVoiceLine);
+				Communicate(Event Player, Ready);
+	}
+}
+
+rule("Setup: Both Teams Ready, Start Match (Captain-Only Mode)")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.ReadyUp_FreqMode != 2;
+		Global.ReadyUp_CaptainMode == 1;
+		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
+		Is In Setup == True;
+		Players In Slot(0, Team 1).ReadyUp_PlayerReady == True;
+		Players In Slot(0, Team 2).ReadyUp_PlayerReady == True;
+	}
+
+	actions
+	{
+		If(Number Of Players(All Teams) < Global.ReadyUp_MinimumPlayersToStart);
+			Small Message(All Players(All Teams), Custom String("Both teams ready, but not enough players in game ({0})",
+				Global.ReadyUp_MinimumPlayersToStart));
+			Abort;
+		End;
+		"R3: two bans or none, never one. This guard is in BOTH start rules on\npurpose - a lobby in the other ready mode would otherwise start with one\nban and the captured record would be wrong with nothing saying so."
+		If(Global.Ban_Enabled && (Global.Ban_Team1 == Null) != (Global.Ban_Team2 == Null));
+			Small Message(All Players(All Teams), Custom String("Both teams ready, but only one hero is banned - ban a second or clear it"));
+			Abort;
+		End;
+		Small Message(All Players(All Teams), Custom String("Both teams ready, starting countdown"));
+		If(Global.ReadyUp_FreezeSetupTime);
+			Unpause Match Time;
+		End;
+		Set Match Time(Global.ReadyUp_SetupCountdownTime);
+		Wait Until(Players In Slot(0, Team 1).ReadyUp_PlayerReady == False || Players In Slot(0, Team 2).ReadyUp_PlayerReady == False,
+			Global.ReadyUp_SetupCountdownTime);
+		If((Is In Setup && Players In Slot(0, Team 1).ReadyUp_PlayerReady == False) || (Players In Slot(0, Team 2)
+			.ReadyUp_PlayerReady == False));
+			Small Message(All Players(All Teams), Custom String("A team unreadied, setup timer reset"));
+			If(Global.ReadyUp_FreezeSetupTime);
+				Pause Match Time;
+			End;
+			Set Match Time(Global.Setup_SetupTimeOverride);
+	}
+}
+
+rule("Setup: Both Teams Ready, Start Match (All Players Mode)")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.ReadyUp_FreqMode != 2;
+		Global.ReadyUp_CaptainMode == 0;
+		(Match Round == 1 || Global.ReadyUp_FreqMode == 0) == True;
+		Is In Setup == True;
+		Is True For All(All Players(All Teams), Current Array Element.ReadyUp_PlayerReady) == True;
+	}
+
+	actions
+	{
+		If(Number Of Players(All Teams) < Global.ReadyUp_MinimumPlayersToStart);
+			Small Message(All Players(All Teams), Custom String("All players ready, but not enough players in game ({0})",
+				Global.ReadyUp_MinimumPlayersToStart));
+			Abort;
+		End;
+		"R3: two bans or none, never one. This guard is in BOTH start rules on\npurpose - a lobby in the other ready mode would otherwise start with one\nban and the captured record would be wrong with nothing saying so."
+		If(Global.Ban_Enabled && (Global.Ban_Team1 == Null) != (Global.Ban_Team2 == Null));
+			Small Message(All Players(All Teams), Custom String("All players ready, but only one hero is banned - ban a second or clear it"));
+			Abort;
+		End;
+		Small Message(All Players(All Teams), Custom String("All players ready, starting countdown"));
+		If(Global.ReadyUp_FreezeSetupTime);
+			Unpause Match Time;
+		End;
+		Set Match Time(Global.ReadyUp_SetupCountdownTime);
+		Wait Until(Count Of(Filtered Array(All Players(All Teams), Current Array Element.ReadyUp_PlayerReady == True)) < Number Of Players(
+			All Teams), Global.ReadyUp_SetupCountdownTime);
+		If(Is In Setup && Count Of(Filtered Array(All Players(All Teams), Current Array Element.ReadyUp_PlayerReady == True))
+			< Number Of Players(All Teams));
+			Small Message(All Players(All Teams), Custom String("{0} unreadied, setup timer reset", First Of(Filtered Array(All Players(
+				All Teams), Current Array Element.ReadyUp_PlayerReady == False))));
+			If(Global.ReadyUp_FreezeSetupTime);
+				Pause Match Time;
+			End;
+			Set Match Time(Global.Setup_SetupTimeOverride);
+	}
+}
+
+rule("Debug: Display Server Load")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Debug_DisplayServerLoad == True;
+		Is Game In Progress == True;
+	}
+
+	actions
+	{
+		"the numbers mean the same thing.\n\nDrawn on the RIGHT deliberately: the capture tool OCRs the top-left of the\nframe for the BANS row, and a debug readout in that crop is noise it does\nnot need to parse around."
+		Wait(0.016, Ignore Condition);
+		Create HUD Text(All Players(All Teams), Null, Custom String("{0} cur / {1} avg / {2} peak server load", Server Load,
+			Server Load Average, Server Load Peak), Null, Right, 100, Null, Global.Colour_TextTypeA, Null, Visible To and String,
+			Visible Always);
+	}
+}
+
+rule("Bans: Toggle Ban On Current Hero")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Ban_Enabled == True;
+		Is In Setup == True;
+		Is Button Held(Event Player, Global.Keybind_Command) == True;
+		Is Button Held(Event Player, Global.Keybind_BanHero) == True;
+	}
+
+	actions
+	{
+		"so you are force-swapped off it and can never be on it to press anything.\n\nR2: checked on EVERY confirm including a change, or team 1 could ban a\ntank, wait for team 2 to ban a tank, then switch onto one and collide."
+		If((Team Of(Event Player) == Team 1 ? Global.Ban_Team2 : Global.Ban_Team1) != Null && ((Array Contains(All Tank Heroes, Hero Of(
+			Event Player)) && Array Contains(All Tank Heroes, Team Of(Event Player) == Team 1 ? Global.Ban_Team2 : Global.Ban_Team1)) || (
+			Array Contains(All Damage Heroes, Hero Of(Event Player)) && Array Contains(All Damage Heroes, Team Of(Event Player)
+			== Team 1 ? Global.Ban_Team2 : Global.Ban_Team1)) || (Array Contains(All Support Heroes, Hero Of(Event Player))
+			&& Array Contains(All Support Heroes, Team Of(Event Player) == Team 1 ? Global.Ban_Team2 : Global.Ban_Team1))));
+			Small Message(Event Player, Custom String("That role is already banned by the other team"));
+		Else If(Team Of(Event Player) == Team 1);
+			Global.Ban_Team1 = Hero Of(Event Player);
+		Else;
+			Global.Ban_Team2 = Hero Of(Event Player);
+		End;
+		Call Subroutine(Ban_Apply);
+		Wait Until(!Is Button Held(Event Player, Global.Keybind_BanHero), 1);
+	}
+}
+
+rule("Bans: Clear Your Team's Ban")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Ban_Enabled == True;
+		Is In Setup == True;
+		Is Button Held(Event Player, Global.Keybind_Command) == True;
+		Is Button Held(Event Player, Global.Keybind_ClearBan) == True;
+	}
+
+	actions
+	{
+		"with exactly one ban, so a team that bans while the other does not has to\nbe able to undo it - and without this the only escape was the setup timer\nwiping the lone ban at five seconds."
+		If(Team Of(Event Player) == Team 1);
+			Global.Ban_Team1 = Null;
+		Else;
+			Global.Ban_Team2 = Null;
+		End;
+		Call Subroutine(Ban_Apply);
+		Small Message(All Players(All Teams), Custom String("{0} cleared their team's hero ban", Event Player));
+		Wait Until(!Is Button Held(Event Player, Global.Keybind_ClearBan), 1);
+	}
+}
+
+rule("Bans: New Map Clears Them, Later Rounds Keep Them")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Is In Setup == True;
+	}
+
+	actions
+	{
+		"clears them on the teams' behalf.\n\nConditioning the clear on isInSetup() alone was a bug: setup runs at the\nstart of EVERY round, so Escort/Hybrid round 2 and each Control point\nwould have silently un-banned both heroes mid-map."
+		If(Match Round == 1);
+			Global.Ban_Team1 = Null;
+			Global.Ban_Team2 = Null;
+		End;
+		"Re-assert enforcement either way, in case a round transition restored hero\navailability. With both bans null this is just resetHeroAvailability()."
+		Call Subroutine(Ban_Apply);
+	}
+}
+
+rule("Bans: Clear A Lone Ban Before The Timer Expires")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Ban_Enabled == True;
+		Is In Setup == True;
+		Match Time <= 5;
+		(Global.Ban_Team1 == Null) != (Global.Ban_Team2 == Null);
+	}
+
+	actions
+	{
+		"R3's guard only blocks the READY path; setup time expiring ends setup\nregardless. Clearing keeps the invariant (no map starts with exactly one\nban) while failing toward no-bans rather than stalling a live scrim."
+		Global.Ban_Team1 = Null;
+		Global.Ban_Team2 = Null;
+		Call Subroutine(Ban_Apply);
+		Small Message(All Players(All Teams), Custom String("Only one hero was banned - bans cleared for this map"));
+	}
+}
+
+rule("Subroutine: Draw the ban rows")
+{
+	event
+	{
+		Subroutine;
+		Ban_DrawRows;
+	}
+
+	actions
+	{
+		"row is created. Re-evaluating visibility would re-read Ban_HudTo, so a live\nsetup row would flip to spectator-only the moment the in-game rule set the\nglobal. The string still updates, which is what a changing ban needs."
+		Create HUD Text(Global.Ban_HudTo, Null, Custom String("BANS  : {0}",
+			Global.Ban_Team1 == Null && Global.Ban_Team2 == Null ? Custom String("NONE") : Custom String("{0} | {1}", Global.Ban_Team1,
+			Global.Ban_Team2)), Null, Left, 0.200, Null, Global.Colour_TextTypeA, Null, String, Visible Always);
+		Create HUD Text(Global.Ban_HudTo, Null, Custom String("MAP   : {0}", Current Map), Null, Left, 0.300, Null,
+			Global.Colour_TextTypeA, Null, String, Visible Always);
+	}
+}
+
+rule("Bans: HUD Row (Setup)")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Ban_Enabled == True;
+		Is In Setup == True;
+	}
+
+	actions
+	{
+		Wait(0.016, Ignore Condition);
+		"attribution the combined row cannot carry. Keeping the combined row for\nspectators through setup matters: a replay includes the setup phase, and\nthe capture parser needs its anchor present in every frame it might read."
+		Global.Ban_HudTo = Null;
+		Call Subroutine(Ban_DrawRows);
+		"reintroduce it to tidy the spectator view.\n\nThe label is \"BAN\", which normalizes to \"ban\" - it cannot be mistaken for\nthe combined row's \"bans\" anchor by engine/banrow.js. Do not rename it."
+		Create HUD Text(All Players(All Teams), Null, Global.Ban_Team1 != Null ? Custom String("   BAN: {0}", Global.Ban_Team1)
+			: Custom String("   BAN: none yet"), Null, Left, 1.500, Null, Global.Colour_TeamOne, Null, Visible To String and Color,
+			Visible Always);
+		Create HUD Text(All Players(All Teams), Null, Global.Ban_Team2 != Null ? Custom String("   BAN: {0}", Global.Ban_Team2)
+			: Custom String("   BAN: none yet"), Null, Left, 3.500, Null, Global.Colour_TeamTwo, Null, Visible To String and Color,
+			Visible Always);
+	}
+}
+
+rule("Bans: HUD Row (In Game)")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Ban_Enabled == True;
+		Is Game In Progress == True;
+	}
+
+	actions
+	{
+		Wait(0.016, Ignore Condition);
+		Global.Ban_HudTo = Null;
+		Call Subroutine(Ban_DrawRows);
+	}
+}
+
+rule("Game: Clean Up HUD Text")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	actions
+	{
+		While(True);
+			Wait Until(Is Game In Progress, 99999);
+			Destroy All HUD Text;
+			Wait Until(Is Between Rounds, 99999);
+			Destroy All HUD Text;
+		End;
+	}
+}
+
+rule("Game: Reset Player Ready Status")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.ReadyUp_FreqMode != 2;
+		Is Game In Progress == True;
+	}
+
+	actions
+	{
+		Wait(0.016, Ignore Condition);
+		All Players(All Teams).ReadyUp_PlayerReady = False;
+		Stop Chasing Player Variable(All Players(All Teams), ReadyUp_CurrentHoldTime);
+		All Players(All Teams).ReadyUp_CurrentHoldTime = 0;
+	}
+}
+
+rule("Scoreboard: Update Match Time")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	actions
+	{
+		Global.Match_CurrentMatchTime = 0;
+		While(True);
+			Wait Until(Is Game In Progress, 99999);
+			Chase Global Variable At Rate(Match_CurrentMatchTime, 99999, 1, None);
+			Wait Until(!Is Game In Progress, 99999);
+			Stop Chasing Global Variable(Match_CurrentMatchTime);
+		End;
+	}
+}
+
+rule("Scoreboard: Create Match Time Display")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Scoreboard_DisplayMatchTime == True;
+		Is Game In Progress == True;
+	}
+
+	actions
+	{
+		Wait(0.016, Ignore Condition);
+		If(Global.Scoreboard_Size == 0);
+			Create HUD Text(Null, Null, Custom String("{0} Match Time: {1}:{2}", Ability Icon String(Hero(Lúcio), Button(Ability 2)),
+				Round To Integer(Global.Match_CurrentMatchTime / 60, Down), Custom String("{0}{1}",
+				Global.Match_CurrentMatchTime % 60 < 10 ? Custom String("0") : Custom String(""), Round To Integer(
+				Global.Match_CurrentMatchTime % 60, Down))), Null, Left, 4, Null, Global.Colour_TextTypeA, Null, String, Visible Always);
+		Else;
+			Create HUD Text(Null, Null, Null, Custom String("{0} Match Time: {1}:{2}", Ability Icon String(Hero(Lúcio), Button(Ability 2)),
+				Round To Integer(Global.Match_CurrentMatchTime / 60, Down), Custom String("{0}{1}",
+				Global.Match_CurrentMatchTime % 60 < 10 ? Custom String("0") : Custom String(""), Round To Integer(
+				Global.Match_CurrentMatchTime % 60, Down))), Left, 4, Null, Null, Global.Colour_TextTypeA, String, Visible Always);
+	}
+}
+
+rule("Scoreboard: Create Legend (Standard)")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Is Game In Progress == True;
+		Global.Scoreboard_EnableScoreboard == True;
+		Global.Scoreboard_DisplayLegend == True;
+	}
+
+	actions
+	{
+		Wait(0.016, Ignore Condition);
+		If(Global.Scoreboard_Size == 0);
+			If(Global.Scoreboard_GroupMode == 0);
+				Create HUD Text(Null, Null, Custom String("{0} K • D • DD • DT • ACC • UU", Ability Icon String(Hero(Genji), Button(Ultimate))),
+					Null, Left, 1, Null, Global.Colour_TextTypeA, Null, None, Visible Always);
+				Create HUD Text(Null, Null, Custom String("{0} K • D • DD • DT • DB • UU", Ability Icon String(Hero(Reinhardt), Button(
+					Secondary Fire))), Null, Left, 2, Null, Global.Colour_TextTypeA, Null, None, Visible Always);
+				Create HUD Text(Null, Null, Custom String("{0} K • D • DD • DT • HD • UU", Ability Icon String(Hero(Baptiste), Button(Ability 1))),
+					Null, Left, 3, Null, Global.Colour_TextTypeA, Null, None, Visible Always);
+			Else;
+				Create HUD Text(Null, Null, Custom String("{0} K • D • DD • DT • ACC • UU", Ability Icon String(Hero(Genji), Button(Ultimate))),
+					Null, Left, 1.100, Null, Global.Colour_TextTypeA, Null, None, Visible Always);
+				Create HUD Text(Null, Null, Custom String("{0} K • D • DD • DT • DB • UU", Ability Icon String(Hero(Reinhardt), Button(
+					Secondary Fire))), Null, Left, 1.200, Null, Global.Colour_TextTypeA, Null, None, Visible Always);
+				Create HUD Text(Null, Null, Custom String("{0} K • D • DD • DT • HD • UU", Ability Icon String(Hero(Baptiste), Button(Ability 1))),
+					Null, Left, 1.300, Null, Global.Colour_TextTypeA, Null, None, Visible Always);
+			End;
+		Else;
+			If(Global.Scoreboard_GroupMode == 0);
+				Create HUD Text(Null, Null, Null, Custom String("{0} K • D • DD • DT • ACC • UU", Ability Icon String(Hero(Genji), Button(
+					Ultimate))), Left, 1, Null, Null, Global.Colour_TextTypeA, None, Visible Always);
+				Create HUD Text(Null, Null, Null, Custom String("{0} K • D • DD • DT • DB • UU", Ability Icon String(Hero(Reinhardt), Button(
+					Secondary Fire))), Left, 2, Null, Null, Global.Colour_TextTypeA, None, Visible Always);
+				Create HUD Text(Null, Null, Null, Custom String("{0} K • D • DD • DT • HD • UU", Ability Icon String(Hero(Baptiste), Button(
+					Ability 1))), Left, 3, Null, Null, Global.Colour_TextTypeA, None, Visible Always);
+			Else;
+				Create HUD Text(Null, Null, Null, Custom String("{0} K • D • DD • DT • ACC • UU", Ability Icon String(Hero(Genji), Button(
+					Ultimate))), Left, 1.100, Null, Null, Global.Colour_TextTypeA, None, Visible Always);
+				Create HUD Text(Null, Null, Null, Custom String("{0} K • D • DD • DT • DB • UU", Ability Icon String(Hero(Reinhardt), Button(
+					Secondary Fire))), Left, 1.200, Null, Null, Global.Colour_TextTypeA, None, Visible Always);
+				Create HUD Text(Null, Null, Null, Custom String("{0} K • D • DD • DT • HD • UU", Ability Icon String(Hero(Baptiste), Button(
+					Ability 1))), Left, 1.300, Null, Null, Global.Colour_TextTypeA, None, Visible Always);
+	}
+}
+
+rule("Scoreboard: Create Player Entries (Small)")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Is Game In Progress == True;
+		Global.Scoreboard_EnableScoreboard == True;
+		Global.Scoreboard_Size == 0;
+	}
+
+	actions
+	{
+		Wait(0.016, Ignore Condition);
+		If(Global.Scoreboard_GroupMode == 0);
+			Create HUD Text(Null, Null, Custom String("{0} {1} • {2}", Hero Icon String(Hero Of(Event Player)), Player Stat(Event Player,
+				Final Blows), Custom String("{0} • {1} • {2}", Player Stat(Event Player, Deaths), Round To Integer(Player Stat(Event Player,
+				Hero Damage Dealt), To Nearest), Custom String("{0} • {1} • {2}", Round To Integer(Player Stat(Event Player, Damage Taken),
+				To Nearest), Array Contains(All Tank Heroes, Hero Of(Event Player)) ? Round To Integer(Player Stat(Event Player,
+				Damage Blocked), To Nearest) : (Array Contains(All Support Heroes, Hero Of(Event Player)) ? Round To Integer(Player Stat(
+				Event Player, Healing Dealt), To Nearest) : Custom String("{0}%", Round To Integer(Player Hero Stat(Event Player, Hero Of(
+				Event Player), Weapon Accuracy) * 100, To Nearest))), Player Stat(Event Player, Ultimates Used)))), Null, Left, (
+				Array Contains(All Damage Heroes, Hero Of(Event Player)) ? 1 : (Array Contains(All Tank Heroes, Hero Of(Event Player))
+				? 2 : 3)) + (Team Of(Event Player) == Team 1 ? 0.100 : 0.200), Null, Team Of(Event Player)
+				== Team 1 ? Global.Colour_TeamOne : Global.Colour_TeamTwo, Null, Sort Order and String, Visible Always);
+		Else If(Global.Scoreboard_GroupMode == 1);
+			Create HUD Text(Null, Null, Custom String("{0} {1} • {2}", Hero Icon String(Hero Of(Event Player)), Player Stat(Event Player,
+				Final Blows), Custom String("{0} • {1} • {2}", Player Stat(Event Player, Deaths), Round To Integer(Player Stat(Event Player,
+				Hero Damage Dealt), To Nearest), Custom String("{0} • {1} • {2}", Round To Integer(Player Stat(Event Player, Damage Taken),
+				To Nearest), Array Contains(All Tank Heroes, Hero Of(Event Player)) ? Round To Integer(Player Stat(Event Player,
+				Damage Blocked), To Nearest) : (Array Contains(All Support Heroes, Hero Of(Event Player)) ? Round To Integer(Player Stat(
+				Event Player, Healing Dealt), To Nearest) : Custom String("{0}%", Round To Integer(Player Hero Stat(Event Player, Hero Of(
+				Event Player), Weapon Accuracy) * 100, To Nearest))), Player Stat(Event Player, Ultimates Used)))), Null, Left, (
+				Array Contains(All Damage Heroes, Hero Of(Event Player)) ? 1 : (Array Contains(All Tank Heroes, Hero Of(Event Player))
+				? 2 : 3)) * 0.100 + (Team Of(Event Player) == Team 1 ? 2 : 3), Null, Team Of(Event Player)
+				== Team 1 ? Global.Colour_TeamOne : Global.Colour_TeamTwo, Null, Sort Order and String, Visible Always);
+		Else;
+			Create HUD Text(Null, Null, Custom String("{0} {1} • {2}", Hero Icon String(Hero Of(Event Player)), Player Stat(Event Player,
+				Final Blows), Custom String("{0} • {1} • {2}", Player Stat(Event Player, Deaths), Round To Integer(Player Stat(Event Player,
+				Hero Damage Dealt), To Nearest), Custom String("{0} • {1} • {2}", Round To Integer(Player Stat(Event Player, Damage Taken),
+				To Nearest), Array Contains(All Tank Heroes, Hero Of(Event Player)) ? Round To Integer(Player Stat(Event Player,
+				Damage Blocked), To Nearest) : (Array Contains(All Support Heroes, Hero Of(Event Player)) ? Round To Integer(Player Stat(
+				Event Player, Healing Dealt), To Nearest) : Custom String("{0}%", Round To Integer(Player Hero Stat(Event Player, Hero Of(
+				Event Player), Weapon Accuracy) * 100, To Nearest))), Player Stat(Event Player, Ultimates Used)))), Null, Left, Slot Of(
+				Event Player) * 0.100 + (Team Of(Event Player) == Team 1 ? 2 : 3), Null, Team Of(Event Player)
+				== Team 1 ? Global.Colour_TeamOne : Global.Colour_TeamTwo, Null, Sort Order and String, Visible Always);
+	}
+}
+
+rule("Scoreboard: Create Player Entries (Medium)")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Is Game In Progress == True;
+		Global.Scoreboard_EnableScoreboard == True;
+		Global.Scoreboard_Size == 1;
+	}
+
+	actions
+	{
+		Wait(0.016, Ignore Condition);
+		If(Global.Scoreboard_GroupMode == 0);
+			Create HUD Text(Null, Null, Null, Custom String("{0} {1} • {2}", Hero Icon String(Hero Of(Event Player)), Player Stat(Event Player,
+				Final Blows), Custom String("{0} • {1} • {2}", Player Stat(Event Player, Deaths), Round To Integer(Player Stat(Event Player,
+				Hero Damage Dealt), To Nearest), Custom String("{0} • {1} • {2}", Round To Integer(Player Stat(Event Player, Damage Taken),
+				To Nearest), Array Contains(All Tank Heroes, Hero Of(Event Player)) ? Round To Integer(Player Stat(Event Player,
+				Damage Blocked), To Nearest) : (Array Contains(All Support Heroes, Hero Of(Event Player)) ? Round To Integer(Player Stat(
+				Event Player, Healing Dealt), To Nearest) : Custom String("{0}%", Round To Integer(Player Hero Stat(Event Player, Hero Of(
+				Event Player), Weapon Accuracy) * 100, To Nearest))), Player Stat(Event Player, Ultimates Used)))), Left, (Array Contains(
+				All Damage Heroes, Hero Of(Event Player)) ? 1 : (Array Contains(All Tank Heroes, Hero Of(Event Player)) ? 2 : 3)) + (Team Of(
+				Event Player) == Team 1 ? 0.100 : 0.200), Null, Null, Team Of(Event Player)
+				== Team 1 ? Global.Colour_TeamOne : Global.Colour_TeamTwo, Sort Order and String, Visible Always);
+		Else If(Global.Scoreboard_GroupMode == 1);
+			Create HUD Text(Null, Null, Null, Custom String("{0} {1} • {2}", Hero Icon String(Hero Of(Event Player)), Player Stat(Event Player,
+				Final Blows), Custom String("{0} • {1} • {2}", Player Stat(Event Player, Deaths), Round To Integer(Player Stat(Event Player,
+				Hero Damage Dealt), To Nearest), Custom String("{0} • {1} • {2}", Round To Integer(Player Stat(Event Player, Damage Taken),
+				To Nearest), Array Contains(All Tank Heroes, Hero Of(Event Player)) ? Round To Integer(Player Stat(Event Player,
+				Damage Blocked), To Nearest) : (Array Contains(All Support Heroes, Hero Of(Event Player)) ? Round To Integer(Player Stat(
+				Event Player, Healing Dealt), To Nearest) : Custom String("{0}%", Round To Integer(Player Hero Stat(Event Player, Hero Of(
+				Event Player), Weapon Accuracy) * 100, To Nearest))), Player Stat(Event Player, Ultimates Used)))), Left, (Array Contains(
+				All Damage Heroes, Hero Of(Event Player)) ? 1 : (Array Contains(All Tank Heroes, Hero Of(Event Player)) ? 2 : 3)) * 0.100 + (
+				Team Of(Event Player) == Team 1 ? 2 : 3), Null, Null, Team Of(Event Player)
+				== Team 1 ? Global.Colour_TeamOne : Global.Colour_TeamTwo, Sort Order and String, Visible Always);
+		Else;
+			Create HUD Text(Null, Null, Null, Custom String("{0} {1} • {2}", Hero Icon String(Hero Of(Event Player)), Player Stat(Event Player,
+				Final Blows), Custom String("{0} • {1} • {2}", Player Stat(Event Player, Deaths), Round To Integer(Player Stat(Event Player,
+				Hero Damage Dealt), To Nearest), Custom String("{0} • {1} • {2}", Round To Integer(Player Stat(Event Player, Damage Taken),
+				To Nearest), Array Contains(All Tank Heroes, Hero Of(Event Player)) ? Round To Integer(Player Stat(Event Player,
+				Damage Blocked), To Nearest) : (Array Contains(All Support Heroes, Hero Of(Event Player)) ? Round To Integer(Player Stat(
+				Event Player, Healing Dealt), To Nearest) : Custom String("{0}%", Round To Integer(Player Hero Stat(Event Player, Hero Of(
+				Event Player), Weapon Accuracy) * 100, To Nearest))), Player Stat(Event Player, Ultimates Used)))), Left, Slot Of(Event Player)
+				* 0.100 + (Team Of(Event Player) == Team 1 ? 2 : 3), Null, Null, Team Of(Event Player)
+				== Team 1 ? Global.Colour_TeamOne : Global.Colour_TeamTwo, Sort Order and String, Visible Always);
+	}
+}
+
+rule("Scoreboard: Create Player Entries (Large)")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Is Game In Progress == True;
+		Global.Scoreboard_EnableScoreboard == True;
+		Global.Scoreboard_Size == 2;
+	}
+
+	actions
+	{
+		Wait(0.016, Ignore Condition);
+		If(Global.Scoreboard_GroupMode == 0);
+			Create HUD Text(Null, Hero Icon String(Hero Of(Event Player)), Event Player, Custom String("{0} • {1} • {2} • 0", Round To Integer(
+				Player Stat(Event Player, Damage Taken), To Nearest), Array Contains(All Tank Heroes, Hero Of(Event Player))
+				? Round To Integer(Player Stat(Event Player, Damage Blocked), To Nearest) : (Array Contains(All Support Heroes, Hero Of(
+				Event Player)) ? Round To Integer(Player Stat(Event Player, Healing Dealt), To Nearest) : Custom String("{0}%",
+				Round To Integer(Player Hero Stat(Event Player, Hero Of(Event Player), Weapon Accuracy) * 100, To Nearest))), Player Stat(
+				Event Player, Ultimates Used)), Left, (Array Contains(All Damage Heroes, Hero Of(Event Player)) ? 1 : (Array Contains(
+				All Tank Heroes, Hero Of(Event Player)) ? 2 : 3)) + (Team Of(Event Player) == Team 1 ? 0.100 : 0.200), Team Of(Event Player)
+				== Team 1 ? Global.Colour_TeamOne : Global.Colour_TeamTwo, Team Of(Event Player)
+				== Team 1 ? Global.Colour_TeamOne : Global.Colour_TeamTwo, Global.Colour_TextTypeA, Sort Order and String, Visible Always);
+		Else If(Global.Scoreboard_GroupMode == 1);
+			Create HUD Text(Null, Hero Icon String(Hero Of(Event Player)), Event Player, Custom String("{0} • {1} • {2} • 0", Round To Integer(
+				Player Stat(Event Player, Damage Taken), To Nearest), Array Contains(All Tank Heroes, Hero Of(Event Player))
+				? Round To Integer(Player Stat(Event Player, Damage Blocked), To Nearest) : (Array Contains(All Support Heroes, Hero Of(
+				Event Player)) ? Round To Integer(Player Stat(Event Player, Healing Dealt), To Nearest) : Custom String("{0}%",
+				Round To Integer(Player Hero Stat(Event Player, Hero Of(Event Player), Weapon Accuracy) * 100, To Nearest))), Player Stat(
+				Event Player, Ultimates Used)), Left, (Array Contains(All Damage Heroes, Hero Of(Event Player)) ? 1 : (Array Contains(
+				All Tank Heroes, Hero Of(Event Player)) ? 2 : 3)) * 0.100 + (Team Of(Event Player) == Team 1 ? 2 : 3), Team Of(Event Player)
+				== Team 1 ? Global.Colour_TeamOne : Global.Colour_TeamTwo, Team Of(Event Player)
+				== Team 1 ? Global.Colour_TeamOne : Global.Colour_TeamTwo, Global.Colour_TextTypeA, Sort Order and String, Visible Always);
+		Else;
+			Create HUD Text(Null, Hero Icon String(Hero Of(Event Player)), Event Player, Custom String("{0} • {1} • {2} • 0", Round To Integer(
+				Player Stat(Event Player, Damage Taken), To Nearest), Array Contains(All Tank Heroes, Hero Of(Event Player))
+				? Round To Integer(Player Stat(Event Player, Damage Blocked), To Nearest) : (Array Contains(All Support Heroes, Hero Of(
+				Event Player)) ? Round To Integer(Player Stat(Event Player, Healing Dealt), To Nearest) : Custom String("{0}%",
+				Round To Integer(Player Hero Stat(Event Player, Hero Of(Event Player), Weapon Accuracy) * 100, To Nearest))), Player Stat(
+				Event Player, Ultimates Used)), Left, Slot Of(Event Player) * 0.100 + (Team Of(Event Player) == Team 1 ? 2 : 3), Team Of(
+				Event Player) == Team 1 ? Global.Colour_TeamOne : Global.Colour_TeamTwo, Team Of(Event Player)
+				== Team 1 ? Global.Colour_TeamOne : Global.Colour_TeamTwo, Global.Colour_TextTypeA, Sort Order and String, Visible Always);
+	}
+}
+
+rule("Scoreboard: Host Spectator Toggle")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Scoreboard_EnableScoreboard == True;
+		Global.Scoreboard_AllowHideScoreboard == True;
+		Is Game In Progress == True;
+		Is Button Held(Host Player, Button(Ultimate)) == True;
+		Is Button Held(Host Player, Button(Ability 1)) == True;
+		Team Of(Host Player) == All Teams;
+	}
+
+	actions
+	{
+		If(Global.Scoreboard_HideScoreboardID == Null);
+			Small Message(All Players(All Teams), Custom String("Host toggled scoreboard off"));
+			Create HUD Text(Null, Null, Null, Custom String(
+				" \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"),
+				Left, 0, Null, Null, Global.Colour_TextTypeA, Visible To and String, Visible Always);
+			Global.Scoreboard_HideScoreboardID = Last Text ID;
+		Else;
+			Small Message(All Players(All Teams), Custom String("Host toggled scoreboard on"));
+			Destroy HUD Text(Global.Scoreboard_HideScoreboardID);
+			Global.Scoreboard_HideScoreboardID = Null;
+	}
+}
+
+rule("Map Completion: Save Team Scores on Round End")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Current Game Mode != Game Mode(Control);
+		Current Game Mode != Game Mode(Flashpoint);
+		Current Game Mode != Game Mode(Push);
+		Is Between Rounds == True;
+	}
+
+	actions
+	{
+		If(Is Team On Offense(Team 1));
+			Global.MapComp_TeamOneScore = Team Score(Team 1);
+		Else;
+			Global.MapComp_TeamTwoScore = Team Score(Team 2);
+	}
+}
+
+rule("Map Completion: Ensure Map Completion (Assault, Escort and Hybrid)")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.MapComp_EnableMapCompletion == True;
+		Is Between Rounds == True;
+		Current Game Mode != Game Mode(Control);
+		Current Game Mode != Game Mode(Flashpoint);
+		Current Game Mode != Game Mode(Push);
+		Team Score(Is Team On Offense(Team 1) ? Team 1 : Team 2) < (Current Game Mode == Game Mode(Assault) ? 2 : 3);
+	}
+
+	actions
+	{
+		Wait(0.016, Ignore Condition);
+		If(Current Game Mode == Game Mode(Assault));
+			Small Message(All Players(All Teams), Custom String("Setting {0}'s score to 2 to ensure map completion", Is Team On Offense(Team 1)
+				? Team 1 : Team 2));
+			Set Team Score(Is Team On Offense(Team 1) ? Team 1 : Team 2, 2);
+		Else;
+			Small Message(All Players(All Teams), Custom String("Setting {0}'s score to 3 to ensure map completion", Is Team On Offense(Team 1)
+				? Team 1 : Team 2));
+			Set Team Score(Is Team On Offense(Team 1) ? Team 1 : Team 2, 3);
+	}
+}
+
+rule("Map Completion: Force Match End After Two Rounds (Assault, Escort and Hybrid)")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.MapComp_ForceAsymTwoRounds != 2;
+		Current Game Mode != Game Mode(Control);
+		Current Game Mode != Game Mode(Flashpoint);
+		Current Game Mode != Game Mode(Push);
+		Is Between Rounds == True;
+		Match Round == 2;
+	}
+
+	actions
+	{
+		If(Global.MapComp_ForceAsymTwoRounds == 0 && Global.MapComp_TeamOneScore + Global.MapComp_TeamTwoScore == (
+			Current Game Mode == Game Mode(Assault) ? 4 : 6));
+			Small Message(All Players(All Teams), Custom String("Both teams completed map, match will proceed as normal"));
+		Else;
+			Small Message(All Players(All Teams), Custom String("Ending match after two rounds"));
+			Wait(1, Ignore Condition);
+			Declare Match Draw;
+	}
+}
+
+rule("Map Completion: Force Match End After Three Rounds (Control)")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.MapComp_ForceControlThreeRounds == True;
+		Current Game Mode == Game Mode(Control);
+		Team Score(Team 1) + Team Score(Team 2) == 3;
+	}
+
+	actions
+	{
+		Small Message(All Players(All Teams), Custom String("Ending match after three rounds"));
+		Wait(1, Ignore Condition);
+		Declare Team Victory(Team Score(Team 1) > Team Score(Team 2) ? Team 1 : Team 2);
+	}
+}
+
+rule("Map Completion: Force Match End After Five Captures (Flashpoint)")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.MapComp_ForceFlashpointFiveCaps == True;
+		Current Game Mode == Game Mode(Flashpoint);
+		Team Score(Team 1) + Team Score(Team 2) == 5;
+	}
+
+	actions
+	{
+		Small Message(All Players(All Teams), Custom String("Ending match after five captures"));
+		"Because of a bug with the Declare Team Victory action (it doesn't work), we'll need to use this workaround for now"
+		Set Team Score(Team Score(Team 1) > Team Score(Team 2) ? Team 1 : Team 2, 10);
+		Declare Round Victory(Team Score(Team 1) > Team Score(Team 2) ? Team 1 : Team 2);
+		Wait Until(Is Match Complete, 99999);
+		Set Team Score(Team Score(Team 1) > Team Score(Team 2) ? Team 1 : Team 2, 5 - (Team Score(Team 1) > Team Score(Team 2)
+			? Team Score(Team 2) : Team Score(Team 1)));
+	}
+}
+
+rule("Logs: Match Start")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Match Round == 1;
+	}
+
+	actions
+	{
+		If(Global.Logs_TrackMatchStartEnd);
+			Log To Inspector(Custom String(",match_start,{0},{1}", Custom String("{0},{1},{2}", Global.Match_CurrentMatchTime, Current Map,
+				Current Game Mode), Custom String("{0},{1}", Team 1, Team 2)));
+		End;
+	}
+}
+
+rule("Logs: Round Start")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Is In Setup == True;
+	}
+
+	actions
+	{
+		Global.Logs_CurrentControlScoringTeam = All Teams;
+		Global.Logs_CurrentObjectiveIndex = Objective Index;
+		If(Global.Logs_TrackRoundStartEnd == True);
+			Log To Inspector(Custom String(",round_start,{0},{1},{2}", Custom String("{0},{1},{2}", Global.Match_CurrentMatchTime, Match Round,
+				Current Game Mode != Game Mode(Control) ? (Is Team On Offense(Team 1) ? Team 1 : Team 2) : Null), Custom String("{0},{1}",
+				Team Score(Team 1), Team Score(Team 2)), Custom String("{0}", Objective Index)));
+			Wait Until(Is Game In Progress, 99999);
+			Log To Inspector(Custom String(",setup_complete,{0}", Custom String("{0},{1},{2}", Global.Match_CurrentMatchTime, Match Round,
+				Match Time)));
+		End;
+	}
+}
+
+rule("Logs: Round Complete")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_TrackRoundStartEnd == True;
+		Is Between Rounds == True;
+	}
+
+	actions
+	{
+		Log To Inspector(Custom String(",round_end,{0},{1},{2}", Custom String("{0},{1},{2}", Global.Match_CurrentMatchTime, Match Round,
+			Current Game Mode != Game Mode(Control) ? (Is Team On Offense(Team 1) ? Team 1 : Team 2) : Null), Custom String("{0},{1}",
+			Team Score(Team 1), Team Score(Team 2)), Custom String("{0},{1},{2}", Objective Index, Custom String("{0},{1}",
+			Control Mode Scoring Percentage(Team 1), Control Mode Scoring Percentage(Team 2)), Match Time)));
+	}
+}
+
+rule("Logs: Match Complete")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_TrackMatchStartEnd == True;
+		Is Match Complete == True;
+	}
+
+	actions
+	{
+		Log To Inspector(Custom String(",match_end,{0},{1},{2}", Custom String("{0},{1}", Global.Match_CurrentMatchTime, Match Round),
+			Custom String("{0}", Team Score(Team 1)), Custom String("{0}", Team Score(Team 2))));
+	}
+}
+
+rule("Logs: Control Point Increment")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_PointCaptureProgressStep > 0;
+		Is Game In Progress == True;
+		Point Capture Percentage >= Global.Logs_PointCaptureProgress + Global.Logs_PointCaptureProgressStep;
+	}
+
+	actions
+	{
+		Log To Inspector(Custom String(",point_progress,{0},{1}", Custom String("{0},{1}", Global.Match_CurrentMatchTime, Match Round),
+			Custom String("{0},{1},{2}", Current Game Mode == Game Mode(Control) ? Opposite Team Of(Control Mode Scoring Team) : (
+			Is Team On Offense(Team 1) ? Team 1 : Team 2), Objective Index, Point Capture Percentage)));
+		Global.Logs_PointCaptureProgress += Global.Logs_PointCaptureProgressStep;
+	}
+}
+
+rule("Logs: Payload Increment")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_PayloadCaptureProgressStep > 0;
+		Is Game In Progress == True;
+		Payload Progress Percentage >= Global.Logs_PayloadCaptureProgress + Global.Logs_PayloadCaptureProgressStep;
+	}
+
+	actions
+	{
+		Log To Inspector(Custom String(",payload_progress,{0},{1}", Custom String("{0},{1}", Global.Match_CurrentMatchTime, Match Round),
+			Custom String("{0},{1},{2}", Is Team On Offense(Team 1) ? Team 1 : Team 2, Objective Index, Payload Progress Percentage)));
+		Global.Logs_PayloadCaptureProgress += Global.Logs_PayloadCaptureProgressStep;
+	}
+}
+
+rule("Logs: Reset Control Point Progress")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_PointCaptureProgressStep > 0;
+		Is Game In Progress == True;
+		Point Capture Percentage == 0;
+	}
+
+	actions
+	{
+		Global.Logs_PointCaptureProgress = 0;
+	}
+}
+
+rule("Logs: Reset Payload Progress")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_PayloadCaptureProgressStep > 0;
+		Is Game In Progress == True;
+		Payload Progress Percentage == 0;
+	}
+
+	actions
+	{
+		Global.Logs_PayloadCaptureProgress = 0;
+	}
+}
+
+rule("Logs: Objective Updated + Objective Captured (Clash)")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_TrackObjectiveCapture == True;
+		Global.Logs_CurrentObjectiveIndex != Objective Index;
+	}
+
+	actions
+	{
+		If(Current Game Mode == Game Mode(Clash));
+			Log To Inspector(Custom String(",objective_captured,{0},{1},{2}", Custom String("{0},{1}", Global.Match_CurrentMatchTime,
+				Match Round), Custom String("{0},{1}", Objective Index > Global.Logs_CurrentObjectiveIndex ? Team 1 : Team 2, Objective Index),
+				Custom String("{0},{1},{2}", Null, Null, Match Time)));
+		End;
+		Log To Inspector(Custom String(",objective_updated,{0},{1}", Custom String("{0},{1}", Global.Match_CurrentMatchTime, Match Round),
+			Custom String("{0},{1}", Global.Logs_CurrentObjectiveIndex, Objective Index)));
+		Wait(0.016, Ignore Condition);
+		Global.Logs_CurrentObjectiveIndex = Objective Index;
+	}
+}
+
+rule("Logs: Objective Captured (Assault/Escort/Hybrid)")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_TrackObjectiveCapture == True;
+		Is Game In Progress == True;
+		Current Game Mode != Game Mode(Control);
+		Current Game Mode != Game Mode(Flashpoint);
+		Current Game Mode != Game Mode(Push);
+		Current Game Mode != Game Mode(Clash);
+		Is Objective Complete(Global.Logs_CurrentObjectiveIndex) == True;
+	}
+
+	actions
+	{
+		Log To Inspector(Custom String(",objective_captured,{0},{1},{2}", Custom String("{0},{1}", Global.Match_CurrentMatchTime,
+			Match Round), Custom String("{0},{1}", Is Team On Offense(Team 1) ? Team 1 : Team 2, Objective Index), Custom String(
+			"{0},{1},{2}", Null, Null, Match Time)));
+	}
+}
+
+rule("Logs: Objective Captured (Control/Flashpoint)")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_TrackObjectiveCapture == True;
+		Is Game In Progress == True;
+		(Current Game Mode == Game Mode(Control) || Current Game Mode == Game Mode(Flashpoint)) == True;
+		Control Mode Scoring Team != Global.Logs_CurrentControlScoringTeam;
+	}
+
+	actions
+	{
+		Log To Inspector(Custom String(",objective_captured,{0},{1},{2}", Custom String("{0},{1}", Global.Match_CurrentMatchTime,
+			Match Round), Custom String("{0},{1}", Control Mode Scoring Team, Objective Index), Custom String("{0},{1},{2}",
+			Control Mode Scoring Percentage(Team 1), Control Mode Scoring Percentage(Team 2), Match Time)));
+		Global.Logs_CurrentControlScoringTeam = Control Mode Scoring Team;
+	}
+}
+
+rule("Logs: Kills")
+{
+	event
+	{
+		Player Died;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_TrackKills == True;
+		Is Game In Progress == True;
+	}
+
+	actions
+	{
+		Log To Inspector(Custom String(",kill,{0},{1}", Global.Match_CurrentMatchTime, Custom String("{0},{1},{2}", Custom String(
+			"{0},{1},{2}", Team Of(Attacker), Attacker, Hero Of(Attacker)), Custom String("{0},{1},{2}", Team Of(Victim), Victim, Hero Of(
+			Victim)), Custom String("{0},{1},{2}", Custom String("{0},{1}", Event Ability, Event Damage), Event Was Critical Hit,
+			Event Was Environment))));
+	}
+}
+
+rule("Logs: Hero Spawn/Swap")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		(Global.Logs_TrackHeroSwaps || Global.Logs_PlayerSummaryFrequency != 2) == True;
+		Hero Of(Event Player) != Event Player.Logs_LastHero;
+		Is Match Complete == False;
+	}
+
+	actions
+	{
+		If(Global.Logs_TrackHeroSwaps && Array Contains(All Heroes, Hero Of(Event Player)));
+			If(Array Contains(All Heroes, Event Player.Logs_LastHero));
+				Log To Inspector(Custom String(",hero_swap,{0},{1},{2}", Global.Match_CurrentMatchTime, Custom String("{0},{1}", Team Of(
+					Event Player), Event Player), Custom String("{0},{1},{2}", Hero Of(Event Player), Event Player.Logs_LastHero,
+					Global.Match_CurrentMatchTime - Event Player.Logs_LastHeroTime)));
+			Else;
+				Log To Inspector(Custom String(",hero_spawn,{0},{1},{2}", Global.Match_CurrentMatchTime, Custom String("{0},{1}", Team Of(
+					Event Player), Event Player), Custom String("{0},{1},{2}", Hero Of(Event Player), Event Player.Logs_LastHero,
+					Global.Match_CurrentMatchTime - Event Player.Logs_LastHeroTime)));
+			End;
+		End;
+		If(!Array Contains(Event Player.Logs_HeroesPlayedArray, Hero Of(Event Player)) && Array Contains(All Heroes, Hero Of(
+			Event Player)));
+			Modify Player Variable(Event Player, Logs_HeroesPlayedArray, Append To Array, Hero Of(Event Player));
+		End;
+		If(Array Contains(All Heroes, Hero Of(Event Player)) && Array Contains(All Heroes, Event Player.Logs_LastHero));
+			Call Subroutine(CalcHeroPlayedTime);
+		End;
+		Event Player.Logs_LastHero = Hero Of(Event Player);
+		Event Player.Logs_LastHeroTime = Global.Match_CurrentMatchTime;
+	}
+}
+
+rule("Logs: Calculate Hero Played Time (Subroutine)")
+{
+	event
+	{
+		Subroutine;
+		CalcHeroPlayedTime;
+	}
+
+	actions
+	{
+		Event Player.Logs_HeroesPlayedTimeArray[Index Of Array Value(Event Player.Logs_HeroesPlayedArray, Event Player.Logs_LastHero)
+			] += Global.Match_CurrentMatchTime - Event Player.Logs_LastHeroTime;
+	}
+}
+
+rule("Logs: Damage")
+{
+	event
+	{
+		Player Dealt Damage;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_TrackDamage == True;
+		Is Game In Progress == True;
+	}
+
+	actions
+	{
+		Log To Inspector(Custom String(",damage,{0},{1}", Global.Match_CurrentMatchTime, Custom String("{0},{1},{2}", Custom String(
+			"{0},{1},{2}", Team Of(Attacker), Attacker, Hero Of(Attacker)), Custom String("{0},{1},{2}", Team Of(Victim), Victim, Hero Of(
+			Victim)), Custom String("{0},{1},{2}", Custom String("{0},{1}", Event Ability, Event Damage), Event Was Critical Hit,
+			Event Was Environment))));
+	}
+}
+
+rule("Logs: Healing")
+{
+	event
+	{
+		Player Received Healing;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_TrackHealing == True;
+		Is Game In Progress == True;
+	}
+
+	actions
+	{
+		Log To Inspector(Custom String(",healing,{0},{1}", Global.Match_CurrentMatchTime, Custom String("{0},{1},{2}", Custom String(
+			"{0},{1},{2}", Team Of(Healer), Healer, Hero Of(Healer)), Custom String("{0},{1},{2}", Team Of(Healee), Healee, Hero Of(
+			Healee)), Custom String("{0},{1},{2}", Event Ability, Event Healing, Event Was Health Pack))));
+	}
+}
+
+rule("Logs: Offensive Assists")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_TrackOffensiveAssists == True;
+		Event Player.Logs_OffensiveAssists < Player Stat(Event Player, Offensive Assists);
+		Is Game In Progress == True;
+	}
+
+	actions
+	{
+		Log To Inspector(Custom String(",offensive_assist,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+			"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0}", Hero Being Duplicated(
+			Event Player))));
+		Event Player.Logs_OffensiveAssists += 1;
+		Loop If Condition Is True;
+	}
+}
+
+rule("Logs: Defensive Assists")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_TrackDefensiveAssists == True;
+		Event Player.Logs_DefensiveAssists < Player Stat(Event Player, Defensive Assists);
+		Is Game In Progress == True;
+	}
+
+	actions
+	{
+		Log To Inspector(Custom String(",defensive_assist,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+			"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0}", Hero Being Duplicated(
+			Event Player))));
+		Event Player.Logs_DefensiveAssists += 1;
+		Loop If Condition Is True;
+	}
+}
+
+rule("Logs: Ability 1 Used")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_TrackAbilities == True;
+		Is Using Ability 1(Event Player) == True;
+		Is Game In Progress == True;
+	}
+
+	actions
+	{
+		Log To Inspector(Custom String(",ability_1_used,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+			"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0}", Hero Being Duplicated(
+			Event Player))));
+	}
+}
+
+rule("Logs: Ability 2 Used")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_TrackAbilities == True;
+		Is Using Ability 2(Event Player) == True;
+		Is Game In Progress == True;
+	}
+
+	actions
+	{
+		Log To Inspector(Custom String(",ability_2_used,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+			"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0}", Hero Being Duplicated(
+			Event Player))));
+	}
+}
+
+rule("Logs: Ultimate Charged")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_TrackUltimates == True;
+		Ultimate Charge Percent(Event Player) == 100;
+		Is Game In Progress == True;
+	}
+
+	actions
+	{
+		Event Player.Logs_UltimateID += 1;
+		If(Hero Of(Event Player) == Hero(D.Va) && Is In Alternate Form(Event Player) && Global.Logs_TrackDvaDemechs);
+			Log To Inspector(Custom String(",remech_charged,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+				"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0},{1}", Hero Being Duplicated(
+				Event Player), Event Player.Logs_UltimateID)));
+		Else;
+			Log To Inspector(Custom String(",ultimate_charged,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+				"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0},{1}", Hero Being Duplicated(
+				Event Player), Event Player.Logs_UltimateID)));
+		End;
+	}
+}
+
+rule("Logs: Ultimate Used")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_TrackUltimates == True;
+		Is Using Ultimate(Event Player) == True;
+		Hero Of(Event Player) != Hero(D.Va);
+		Is Game In Progress == True;
+	}
+
+	actions
+	{
+		Log To Inspector(Custom String(",ultimate_start,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+			"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0},{1}", Hero Being Duplicated(
+			Event Player), Event Player.Logs_UltimateID)));
+		Wait Until(!Is Using Ultimate(Event Player), 99999);
+		Log To Inspector(Custom String(",ultimate_end,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+			"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0},{1}", Hero Being Duplicated(
+			Event Player), Event Player.Logs_UltimateID)));
+	}
+}
+
+rule("Logs: D.Va Remech/Self-Destruct Used")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Is Using Ultimate(Event Player) == True;
+		Hero Of(Event Player) == Hero(D.Va);
+		Is Game In Progress == True;
+	}
+
+	actions
+	{
+		Wait(1.740, Ignore Condition);
+		If(Global.Logs_TrackDvaDemechs && !Is In Alternate Form(Event Player));
+			Log To Inspector(Custom String(",dva_remech,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+				"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0}",
+				Event Player.Logs_UltimateID)));
+		Else If(Global.Logs_TrackUltimates);
+			Log To Inspector(Custom String(",ultimate_start,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+				"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0},{1}", Hero Being Duplicated(
+				Event Player), Event Player.Logs_UltimateID)));
+			Wait Until(!Is Using Ultimate(Event Player), 99999);
+			Log To Inspector(Custom String(",ultimate_end,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+				"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0},{1}", Hero Being Duplicated(
+				Event Player), Event Player.Logs_UltimateID)));
+		End;
+	}
+}
+
+rule("Logs: Echo Duplicate")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_TrackEchoDuplicates == True;
+		Is Game In Progress == True;
+		Is Duplicating(Event Player) == True;
+	}
+
+	actions
+	{
+		Event Player.Logs_DuplicateID = Event Player.Logs_UltimateID;
+		Log To Inspector(Custom String(",echo_duplicate_start,{0},{1},{2}", Global.Match_CurrentMatchTime, Custom String("{0},{1},{2}",
+			Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0},{1}", Hero Being Duplicated(Event Player),
+			Event Player.Logs_DuplicateID)));
+		Wait Until(!Is Duplicating(Event Player), 99999);
+		Log To Inspector(Custom String(",echo_duplicate_end,{0},{1},{2}", Global.Match_CurrentMatchTime, Custom String("{0},{1},{2}",
+			Team Of(Event Player), Event Player, Hero Of(Event Player)), Event Player.Logs_DuplicateID));
+	}
+}
+
+rule("Logs: Mercy Resurrect")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_TrackMercyRez == True;
+		Is Game In Progress == True;
+		Is Dead(Event Player) == True;
+	}
+
+	actions
+	{
+		Wait Until(Is Alive(Event Player), 99999);
+		Wait(0.240, Ignore Condition);
+		If(!Is In Spawn Room(Event Player) && Is Game In Progress);
+			Log To Inspector(Custom String(",mercy_rez,{0},{1}", Global.Match_CurrentMatchTime, Custom String("{0},{1}", Custom String(
+				"{0},{1},{2}", Team Of(Event Player), Players On Hero(Hero(Mercy), Team Of(Event Player)), Hero(Mercy)), Custom String(
+				"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)))));
+		End;
+	}
+}
+
+rule("Logs: Player Stat Summary")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Global.Logs_EnableLogGenerator == True;
+		(Global.Logs_PlayerSummaryFrequency == 0 || (Global.Logs_PlayerSummaryFrequency == 1 && Is Match Complete)) == True;
+		Is Between Rounds == True;
+	}
+
+	actions
+	{
+		Call Subroutine(CalcHeroPlayedTime);
+		Event Player.Logs_LastHero = Hero Of(Event Player);
+		Event Player.Logs_LastHeroTime = Global.Match_CurrentMatchTime;
+		For Player Variable(Event Player, Logs_CurrentHeroIterator, 0, Count Of(Event Player.Logs_HeroesPlayedArray), 1);
+			Event Player.Logs_CurrentHeroIterated = Event Player.Logs_HeroesPlayedArray[Event Player.Logs_CurrentHeroIterator];
+			Log To Inspector(Custom String(",player_stat,{0},{1},{2}", Custom String("{0},{1}", Global.Match_CurrentMatchTime, Match Round),
+				Custom String("{0},{1},{2}", Team Of(Event Player), Event Player, Event Player.Logs_CurrentHeroIterated), Custom String(
+				"{0},{1}", Custom String("{0},{1},{2}", Custom String("{0},{1},{2}", Custom String("{0},{1},{2}", Player Hero Stat(
+				Event Player, Event Player.Logs_CurrentHeroIterated, Eliminations), Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Final Blows), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated,
+				Deaths)), Custom String("{0},{1},{2}", Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, All Damage Dealt),
+				Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Barrier Damage Dealt), Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Hero Damage Dealt)), Custom String("{0},{1},{2}", Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Healing Dealt), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated,
+				Healing Received), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Self Healing))), Custom String(
+				"{0},{1},{2}", Custom String("{0},{1}", Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Damage Taken),
+				Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Damage Blocked)), Custom String("{0},{1}",
+				Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Defensive Assists), Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Offensive Assists)), Custom String("{0},{1}", Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Ultimates Earned), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated,
+				Ultimates Used))), Custom String("{0},{1}", Custom String("{0},{1},{2}", Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Multikill Best), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated,
+				Multikills), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Solo Kills)), Custom String("{0},{1},{2}",
+				Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Objective Kills), Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Environmental Kills), Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Environmental Deaths)))), Custom String("{0},{1}", Custom String("{0},{1},{2}",
+				Custom String("{0},{1}", Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Critical Hits),
+				Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Critical Hit Accuracy)), Custom String("{0},{1},{2}",
+				Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Scoped Accuracy), Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Scoped Critical Hit Accuracy), Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Scoped Critical Hit Kills)), Custom String("{0},{1},{2}", Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Shots Fired), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated,
+				Shots Hit), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Shots Missed))), Custom String("{0},{1}",
+				Custom String("{0},{1},{2}", Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Scoped Shots),
+				Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Scoped Hits), Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Weapon Accuracy)),
+				Event Player.Logs_HeroesPlayedTimeArray[Event Player.Logs_CurrentHeroIterator])))));
+		End;
+		Global.Logs_PlayerSummaryCount += 1;
+	}
+}
+
+rule("Logs: Player Stat Summary (Flashpoint Between Captures)")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Is Match Complete != True;
+		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_PlayerSummaryFrequency == 0;
+		Current Game Mode == Game Mode(Flashpoint);
+		Global.Logs_CurrentObjectiveIndex != Objective Index;
+		(Global.MapComp_ForceFlashpointFiveCaps && Team Score(Team 1) + Team Score(Team 2) >= 5) == False;
+	}
+
+	actions
+	{
+		Call Subroutine(CalcHeroPlayedTime);
+		Event Player.Logs_LastHero = Hero Of(Event Player);
+		Event Player.Logs_LastHeroTime = Global.Match_CurrentMatchTime;
+		For Player Variable(Event Player, Logs_CurrentHeroIterator, 0, Count Of(Event Player.Logs_HeroesPlayedArray), 1);
+			Event Player.Logs_CurrentHeroIterated = Event Player.Logs_HeroesPlayedArray[Event Player.Logs_CurrentHeroIterator];
+			Log To Inspector(Custom String(",player_stat,{0},{1},{2}", Custom String("{0},{1}", Global.Match_CurrentMatchTime, Match Round),
+				Custom String("{0},{1},{2}", Team Of(Event Player), Event Player, Event Player.Logs_CurrentHeroIterated), Custom String(
+				"{0},{1}", Custom String("{0},{1},{2}", Custom String("{0},{1},{2}", Custom String("{0},{1},{2}", Player Hero Stat(
+				Event Player, Event Player.Logs_CurrentHeroIterated, Eliminations), Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Final Blows), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated,
+				Deaths)), Custom String("{0},{1},{2}", Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, All Damage Dealt),
+				Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Barrier Damage Dealt), Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Hero Damage Dealt)), Custom String("{0},{1},{2}", Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Healing Dealt), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated,
+				Healing Received), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Self Healing))), Custom String(
+				"{0},{1},{2}", Custom String("{0},{1}", Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Damage Taken),
+				Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Damage Blocked)), Custom String("{0},{1}",
+				Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Defensive Assists), Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Offensive Assists)), Custom String("{0},{1}", Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Ultimates Earned), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated,
+				Ultimates Used))), Custom String("{0},{1}", Custom String("{0},{1},{2}", Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Multikill Best), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated,
+				Multikills), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Solo Kills)), Custom String("{0},{1},{2}",
+				Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Objective Kills), Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Environmental Kills), Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Environmental Deaths)))), Custom String("{0},{1}", Custom String("{0},{1},{2}",
+				Custom String("{0},{1}", Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Critical Hits),
+				Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Critical Hit Accuracy)), Custom String("{0},{1},{2}",
+				Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Scoped Accuracy), Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Scoped Critical Hit Accuracy), Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Scoped Critical Hit Kills)), Custom String("{0},{1},{2}", Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Shots Fired), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated,
+				Shots Hit), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Shots Missed))), Custom String("{0},{1}",
+				Custom String("{0},{1},{2}", Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Scoped Shots),
+				Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Scoped Hits), Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Weapon Accuracy)),
+				Event Player.Logs_HeroesPlayedTimeArray[Event Player.Logs_CurrentHeroIterator])))));
+		End;
+		Global.Logs_PlayerSummaryCount += 1;
+	}
+}
