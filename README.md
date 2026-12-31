@@ -44,6 +44,16 @@ Push robot tracking (one-metre movement threshold) and respawn logging are autom
 
 Event Positions appends XYZ fields directly to supported player events. Disabled or unavailable coordinates are represented by empty fields. Push robot coordinates are independent of the position toggle. The CSV schema is identified by `,log_version,lazarusow,2`; consumers of the older schema must account for trailing coordinate columns.
 
+### Hero bans
+
+Light and Full logging record the selected bans at setup completion, immediately after the `setup_complete` event, once per round reaching live play:
+
+```text
+,hero_bans,<match_time>,<round>,<team_1_ban>,<team_2_ban>
+```
+
+Team fields identify the team selecting each ban, not an exclusive restriction on that team. Unselected or disabled bans are represented by `None`. Tentative choices and cancellations during setup are not logged. No existing CSV columns or settings are changed.
+
 ## Automatic host protection
 
 With protection enabled, Full logging writes individual damage and healing events only while the current host is a spectator. Each event checks the current host, so the protection applies to mid-match disconnects and ownership changes. Detailed logs are suspended when no valid spectator host is present and resume if a spectator becomes host. Other enabled logs and healing fallback accumulation continue.
