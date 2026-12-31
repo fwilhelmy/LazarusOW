@@ -2,7 +2,7 @@ settings
 {
 	main
 	{
-		Description: "LazarusOW v0.2 | OWDB Scrim + LogTime 1.60 + ScrimTime 1.69 | workshop.codes/scrimtime | workshop.codes/logtime"
+		Description: "LazarusOW v0.3 | OWDB Scrim + LogTime 1.60 + ScrimTime 1.69 | workshop.codes/scrimtime | workshop.codes/logtime | SupaScrim"
 		Mode Name: "LazarusOW"
 	}
 
@@ -78,7 +78,6 @@ settings
 		Add Setup Time: [4]
 		Command: [5]
 		Defender Teleport: [6]
-		Enable Log Generator: On
 		Control Point Progress Increment: 33.300
 		Payload Progress Increment: 10.000
 	}
@@ -132,35 +131,23 @@ variables
 		42: Debug_DisplayServerLoad
 		43: Ban_HudTo
 		44: Keybind_ClearBan
-		45: Logs_SuspendCombatLogsWhenHostPlays
-		76: Logs_EnableLogGenerator
-		77: Logs_OutputFormat
+		45: Logs_ProtectPlayingHost
+		46: Logs_TrackPositions
+		48: Logs_LastRobotPos
+		76: Logs_Type
 		78: Logs_CurrentObjectiveIndex
 		79: Logs_CurrentControlScoringTeam
-		80: Logs_TrackKills
-		81: Logs_TrackHeroSwaps
-		82: Logs_TrackObjectiveCapture
 		83: Logs_PointCaptureProgressStep
 		84: Logs_PayloadCaptureProgressStep
 		85: Logs_PointCaptureProgress
 		86: Logs_PayloadCaptureProgress
-		87: Logs_TrackAbilities
-		88: Logs_TrackUltimates
-		89: Logs_TrackOffensiveAssists
-		90: Logs_TrackDefensiveAssists
-		91: Logs_TrackDamage
-		92: Logs_TrackHealing
-		93: Logs_TrackDvaDemechs
-		94: Logs_TrackEchoDuplicates
-		95: Logs_TrackMercyRez
-		96: Logs_TrackRoundStartEnd
-		97: Logs_TrackMatchStartEnd
 		98: Logs_PlayerSummaryFrequency
 		99: Logs_PlayerSummaryCount
 
 	player:
 		0: ReadyUp_PlayerReady
 		1: ReadyUp_CurrentHoldTime
+		2: Logs_HealingDealtArray
 		90: Logs_LastHero
 		91: Logs_LastHeroTime
 		92: Logs_HeroesPlayedTimeArray
@@ -373,41 +360,18 @@ rule("Settings: Log Options")
 
 	actions
 	{
-		Global.Logs_EnableLogGenerator = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Enable Log Generator"),
-			True, 0);
-		Global.Logs_OutputFormat = Workshop Setting Combo(Custom String("6. Log Generator"), Custom String("Output Format"), 0, Array(
-			Custom String("CSV")), 1);
-		Global.Logs_TrackKills = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Kills and Deaths"), True, 2);
-		Global.Logs_TrackOffensiveAssists = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Offensive Assists"),
-			True, 3);
-		Global.Logs_TrackDefensiveAssists = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Defensive Assists"),
-			True, 4);
-		Global.Logs_TrackHeroSwaps = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Hero Swaps"), True, 5);
-		Global.Logs_TrackUltimates = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Ultimates"), True, 6);
-		Global.Logs_TrackAbilities = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Abilities*"), False, 7);
-		Global.Logs_TrackDamage = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Damage*"), False, 8);
-		Global.Logs_TrackHealing = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Healing*"), False, 9);
-		Global.Logs_TrackDvaDemechs = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("D.Va Demechs & Remechs"),
-			True, 10);
-		Global.Logs_TrackEchoDuplicates = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Echo Duplicates"),
-			True, 11);
-		Global.Logs_TrackMercyRez = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Mercy Resurrects"), True,
-			12);
-		Global.Logs_TrackMatchStartEnd = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Match Start & End"),
-			True, 13);
-		Global.Logs_TrackRoundStartEnd = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Round Start & End"),
-			True, 14);
-		Global.Logs_TrackObjectiveCapture = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Objective Captures"),
-			True, 15);
-		Global.Logs_PointCaptureProgressStep = Workshop Setting Real(Custom String("6. Log Generator"), Custom String(
-			"Control Point Progress Increment"), 33.333, 0, 100, 16);
+		Global.Logs_Type = Workshop Setting Combo(Custom String("6. Log Generator"), Custom String("Logging Type"), 1, Array(
+			Custom String("None"), Custom String("Light"), Custom String("Full")), 0);
+		Global.Logs_ProtectPlayingHost = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String(
+			"Suspend Damage and Healing When Host Plays"), True, 1);
+		Global.Logs_TrackPositions = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String("Event Positions"), True, 2);
 		Global.Logs_PayloadCaptureProgressStep = Workshop Setting Real(Custom String("6. Log Generator"), Custom String(
-			"Payload Progress Increment"), 10, 0, 100, 17);
+			"Payload Progress Increment"), 10, 0, 100, 3);
+		Global.Logs_PointCaptureProgressStep = Workshop Setting Real(Custom String("6. Log Generator"), Custom String(
+			"Control Point Progress Increment"), 33.333, 0, 100, 4);
 		Global.Logs_PlayerSummaryFrequency = Workshop Setting Combo(Custom String("6. Log Generator"), Custom String(
 			"Player Stat Summary Frequency"), 0, Array(Custom String("Every Round End"), Custom String("Only Match End"), Custom String(
-			"Off")), 18);
-		Global.Logs_SuspendCombatLogsWhenHostPlays = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String(
-			"Suspend Damage and Healing When Host Plays"), True, 19);
+			"Off")), 5);
 	}
 }
 
@@ -420,7 +384,7 @@ rule("Initialisation: Match")
 
 	actions
 	{
-		If(!Global.Logs_EnableLogGenerator);
+		If(Global.Logs_Type == 0);
 			Disable Inspector Recording;
 		End;
 	}
@@ -456,6 +420,7 @@ rule("Initialisation: Player")
 	{
 		Event Player.ReadyUp_PlayerReady = False;
 		Event Player.Logs_HeroesPlayedArray = Empty Array;
+		Event Player.Logs_HealingDealtArray = Empty Array;
 	}
 }
 
@@ -1608,16 +1573,16 @@ rule("Logs: Match Start")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_Type != 0;
 		Match Round == 1;
 	}
 
 	actions
 	{
-		If(Global.Logs_TrackMatchStartEnd);
-			Log To Inspector(Custom String(",match_start,{0},{1}", Custom String("{0},{1},{2}", Global.Match_CurrentMatchTime, Current Map,
-				Current Game Mode), Custom String("{0},{1}", Team 1, Team 2)));
-		End;
+		Global.Logs_LastRobotPos = Vector(99999, 99999, 99999);
+		Log To Inspector(Custom String(",log_version,lazarusow,2"));
+		Log To Inspector(Custom String(",match_start,{0},{1}", Custom String("{0},{1},{2}", Global.Match_CurrentMatchTime, Current Map,
+			Current Game Mode), Custom String("{0},{1}", Team 1, Team 2)));
 	}
 }
 
@@ -1630,7 +1595,7 @@ rule("Logs: Round Start")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_Type != 0;
 		Is In Setup == True;
 	}
 
@@ -1638,14 +1603,12 @@ rule("Logs: Round Start")
 	{
 		Global.Logs_CurrentControlScoringTeam = All Teams;
 		Global.Logs_CurrentObjectiveIndex = Objective Index;
-		If(Global.Logs_TrackRoundStartEnd == True);
-			Log To Inspector(Custom String(",round_start,{0},{1},{2}", Custom String("{0},{1},{2}", Global.Match_CurrentMatchTime, Match Round,
-				Current Game Mode != Game Mode(Control) ? (Is Team On Offense(Team 1) ? Team 1 : Team 2) : Null), Custom String("{0},{1}",
-				Team Score(Team 1), Team Score(Team 2)), Custom String("{0}", Objective Index)));
-			Wait Until(Is Game In Progress, 99999);
-			Log To Inspector(Custom String(",setup_complete,{0}", Custom String("{0},{1},{2}", Global.Match_CurrentMatchTime, Match Round,
-				Match Time)));
-		End;
+		Log To Inspector(Custom String(",round_start,{0},{1},{2}", Custom String("{0},{1},{2}", Global.Match_CurrentMatchTime, Match Round,
+			Current Game Mode != Game Mode(Control) ? (Is Team On Offense(Team 1) ? Team 1 : Team 2) : Null), Custom String("{0},{1}",
+			Team Score(Team 1), Team Score(Team 2)), Custom String("{0}", Objective Index)));
+		Wait Until(Is Game In Progress, 99999);
+		Log To Inspector(Custom String(",setup_complete,{0}", Custom String("{0},{1},{2}", Global.Match_CurrentMatchTime, Match Round,
+			Match Time)));
 	}
 }
 
@@ -1658,8 +1621,7 @@ rule("Logs: Round Complete")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
-		Global.Logs_TrackRoundStartEnd == True;
+		Global.Logs_Type != 0;
 		Is Between Rounds == True;
 	}
 
@@ -1681,8 +1643,7 @@ rule("Logs: Match Complete")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
-		Global.Logs_TrackMatchStartEnd == True;
+		Global.Logs_Type != 0;
 		Is Match Complete == True;
 	}
 
@@ -1702,7 +1663,7 @@ rule("Logs: Control Point Increment")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_Type != 0;
 		Global.Logs_PointCaptureProgressStep > 0;
 		Is Game In Progress == True;
 		Point Capture Percentage >= Global.Logs_PointCaptureProgress + Global.Logs_PointCaptureProgressStep;
@@ -1726,7 +1687,7 @@ rule("Logs: Payload Increment")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_Type != 0;
 		Global.Logs_PayloadCaptureProgressStep > 0;
 		Is Game In Progress == True;
 		Payload Progress Percentage >= Global.Logs_PayloadCaptureProgress + Global.Logs_PayloadCaptureProgressStep;
@@ -1740,6 +1701,30 @@ rule("Logs: Payload Increment")
 	}
 }
 
+rule("Logs: Robot Increment")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Global.Logs_Type != 0;
+		Is Game In Progress == True;
+		Current Game Mode == Game Mode(Push);
+		Distance Between(Payload Position, Global.Logs_LastRobotPos) >= 1;
+	}
+
+	actions
+	{
+		Global.Logs_LastRobotPos = Payload Position;
+		Log To Inspector(Custom String(",push_progress,{0},{1},{2}", Custom String("{0},{1}", Global.Match_CurrentMatchTime, Match Round),
+			Custom String("{0},{1},{2}", X Component Of(Payload Position), Y Component Of(Payload Position), Z Component Of(
+			Payload Position)), Custom String("{0},{1}", Number Of Players On Objective(Team 1), Number Of Players On Objective(Team 2))));
+	}
+}
+
 rule("Logs: Reset Control Point Progress")
 {
 	event
@@ -1749,7 +1734,7 @@ rule("Logs: Reset Control Point Progress")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_Type != 0;
 		Global.Logs_PointCaptureProgressStep > 0;
 		Is Game In Progress == True;
 		Point Capture Percentage == 0;
@@ -1770,7 +1755,7 @@ rule("Logs: Reset Payload Progress")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_Type != 0;
 		Global.Logs_PayloadCaptureProgressStep > 0;
 		Is Game In Progress == True;
 		Payload Progress Percentage == 0;
@@ -1791,8 +1776,7 @@ rule("Logs: Objective Updated + Objective Captured (Clash)")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
-		Global.Logs_TrackObjectiveCapture == True;
+		Global.Logs_Type != 0;
 		Global.Logs_CurrentObjectiveIndex != Objective Index;
 	}
 
@@ -1819,8 +1803,7 @@ rule("Logs: Objective Captured (Assault/Escort/Hybrid)")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
-		Global.Logs_TrackObjectiveCapture == True;
+		Global.Logs_Type != 0;
 		Is Game In Progress == True;
 		Current Game Mode != Game Mode(Control);
 		Current Game Mode != Game Mode(Flashpoint);
@@ -1846,8 +1829,7 @@ rule("Logs: Objective Captured (Control/Flashpoint)")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
-		Global.Logs_TrackObjectiveCapture == True;
+		Global.Logs_Type != 0;
 		Is Game In Progress == True;
 		(Current Game Mode == Game Mode(Control) || Current Game Mode == Game Mode(Flashpoint)) == True;
 		Control Mode Scoring Team != Global.Logs_CurrentControlScoringTeam;
@@ -1873,17 +1855,20 @@ rule("Logs: Kills")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
-		Global.Logs_TrackKills == True;
+		Global.Logs_Type != 0;
 		Is Game In Progress == True;
 	}
 
 	actions
 	{
-		Log To Inspector(Custom String(",kill,{0},{1}", Global.Match_CurrentMatchTime, Custom String("{0},{1},{2}", Custom String(
+		Log To Inspector(Custom String("{0}{1}", Custom String(",kill,{0},{1}", Global.Match_CurrentMatchTime, Custom String("{0},{1},{2}", Custom String(
 			"{0},{1},{2}", Team Of(Attacker), Attacker, Hero Of(Attacker)), Custom String("{0},{1},{2}", Team Of(Victim), Victim, Hero Of(
 			Victim)), Custom String("{0},{1},{2}", Custom String("{0},{1}", Event Ability, Event Damage), Event Was Critical Hit,
-			Event Was Environment))));
+			Event Was Environment))),
+			Global.Logs_TrackPositions ? Custom String(",{0},{1}", (Attacker == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+				X Component Of(Position Of(Attacker)), Y Component Of(Position Of(Attacker)), Z Component Of(Position Of(Attacker)))),
+				(Victim == Null ? Custom String(",,") : Custom String("{0},{1},{2}", X Component Of(Position Of(Victim)),
+				Y Component Of(Position Of(Victim)), Z Component Of(Position Of(Victim))))) : Custom String(",,,,,,")));
 	}
 }
 
@@ -1898,23 +1883,28 @@ rule("Logs: Hero Spawn/Swap")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
-		(Global.Logs_TrackHeroSwaps || Global.Logs_PlayerSummaryFrequency != 2) == True;
+		Global.Logs_Type != 0;
 		Hero Of(Event Player) != Event Player.Logs_LastHero;
 		Is Match Complete == False;
 	}
 
 	actions
 	{
-		If(Global.Logs_TrackHeroSwaps && Array Contains(All Heroes, Hero Of(Event Player)));
+		If(Array Contains(All Heroes, Hero Of(Event Player)));
 			If(Array Contains(All Heroes, Event Player.Logs_LastHero));
-				Log To Inspector(Custom String(",hero_swap,{0},{1},{2}", Global.Match_CurrentMatchTime, Custom String("{0},{1}", Team Of(
+				Log To Inspector(Custom String("{0}{1}", Custom String(",hero_swap,{0},{1},{2}", Global.Match_CurrentMatchTime, Custom String("{0},{1}", Team Of(
 					Event Player), Event Player), Custom String("{0},{1},{2}", Hero Of(Event Player), Event Player.Logs_LastHero,
-					Global.Match_CurrentMatchTime - Event Player.Logs_LastHeroTime)));
+					Global.Match_CurrentMatchTime - Event Player.Logs_LastHeroTime)),
+					Global.Logs_TrackPositions ? Custom String(",{0}", (Event Player == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+						X Component Of(Position Of(Event Player)), Y Component Of(Position Of(Event Player)),
+						Z Component Of(Position Of(Event Player))))) : Custom String(",,,")));
 			Else;
-				Log To Inspector(Custom String(",hero_spawn,{0},{1},{2}", Global.Match_CurrentMatchTime, Custom String("{0},{1}", Team Of(
+				Log To Inspector(Custom String("{0}{1}", Custom String(",hero_spawn,{0},{1},{2}", Global.Match_CurrentMatchTime, Custom String("{0},{1}", Team Of(
 					Event Player), Event Player), Custom String("{0},{1},{2}", Hero Of(Event Player), Event Player.Logs_LastHero,
-					Global.Match_CurrentMatchTime - Event Player.Logs_LastHeroTime)));
+					Global.Match_CurrentMatchTime - Event Player.Logs_LastHeroTime)),
+					Global.Logs_TrackPositions ? Custom String(",{0}", (Event Player == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+						X Component Of(Position Of(Event Player)), Y Component Of(Position Of(Event Player)),
+						Z Component Of(Position Of(Event Player))))) : Custom String(",,,")));
 			End;
 		End;
 		If(!Array Contains(Event Player.Logs_HeroesPlayedArray, Hero Of(Event Player)) && Array Contains(All Heroes, Hero Of(
@@ -1939,8 +1929,10 @@ rule("Logs: Calculate Hero Played Time (Subroutine)")
 
 	actions
 	{
-		Event Player.Logs_HeroesPlayedTimeArray[Index Of Array Value(Event Player.Logs_HeroesPlayedArray, Event Player.Logs_LastHero)
-			] += Global.Match_CurrentMatchTime - Event Player.Logs_LastHeroTime;
+		If(Array Contains(Event Player.Logs_HeroesPlayedArray, Event Player.Logs_LastHero));
+			Event Player.Logs_HeroesPlayedTimeArray[Index Of Array Value(Event Player.Logs_HeroesPlayedArray, Event Player.Logs_LastHero)
+				] += Global.Match_CurrentMatchTime - Event Player.Logs_LastHeroTime;
+		End;
 	}
 }
 
@@ -1955,18 +1947,22 @@ rule("Logs: Damage")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
-		Global.Logs_TrackDamage == True;
-		(Global.Logs_SuspendCombatLogsWhenHostPlays == False || (Host Player != Null && Team Of(Host Player) == All Teams)) == True;
+		Global.Logs_Type != 0;
+		Global.Logs_Type == 2;
+		(Global.Logs_ProtectPlayingHost == False || (Host Player != Null && Team Of(Host Player) == All Teams)) == True;
 		Is Game In Progress == True;
 	}
 
 	actions
 	{
-		Log To Inspector(Custom String(",damage,{0},{1}", Global.Match_CurrentMatchTime, Custom String("{0},{1},{2}", Custom String(
+		Log To Inspector(Custom String("{0}{1}", Custom String(",damage,{0},{1}", Global.Match_CurrentMatchTime, Custom String("{0},{1},{2}", Custom String(
 			"{0},{1},{2}", Team Of(Attacker), Attacker, Hero Of(Attacker)), Custom String("{0},{1},{2}", Team Of(Victim), Victim, Hero Of(
 			Victim)), Custom String("{0},{1},{2}", Custom String("{0},{1}", Event Ability, Event Damage), Event Was Critical Hit,
-			Event Was Environment))));
+			Event Was Environment))),
+			Global.Logs_TrackPositions ? Custom String(",{0},{1}", (Attacker == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+				X Component Of(Position Of(Attacker)), Y Component Of(Position Of(Attacker)), Z Component Of(Position Of(Attacker)))),
+				(Victim == Null ? Custom String(",,") : Custom String("{0},{1},{2}", X Component Of(Position Of(Victim)),
+				Y Component Of(Position Of(Victim)), Z Component Of(Position Of(Victim))))) : Custom String(",,,,,,")));
 	}
 }
 
@@ -1981,17 +1977,25 @@ rule("Logs: Healing")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
-		Global.Logs_TrackHealing == True;
-		(Global.Logs_SuspendCombatLogsWhenHostPlays == False || (Host Player != Null && Team Of(Host Player) == All Teams)) == True;
+		Global.Logs_Type != 0;
+		(Global.Logs_PlayerSummaryFrequency != 2 || ((Global.Logs_Type == 2) && (!Global.Logs_ProtectPlayingHost || (Host Player != Null && Team Of(Host Player) == All Teams)))) == True;
 		Is Game In Progress == True;
 	}
 
 	actions
 	{
-		Log To Inspector(Custom String(",healing,{0},{1}", Global.Match_CurrentMatchTime, Custom String("{0},{1},{2}", Custom String(
-			"{0},{1},{2}", Team Of(Healer), Healer, Hero Of(Healer)), Custom String("{0},{1},{2}", Team Of(Healee), Healee, Hero Of(
-			Healee)), Custom String("{0},{1},{2}", Event Ability, Event Healing, Event Was Health Pack))));
+		If(Global.Logs_PlayerSummaryFrequency != 2 && Healer != Null && Healer != Healee && Event Was Health Pack == False && Array Contains(Healer.Logs_HeroesPlayedArray, Hero Of(Healer)));
+			Healer.Logs_HealingDealtArray[Index Of Array Value(Healer.Logs_HeroesPlayedArray, Hero Of(Healer))] += Event Healing;
+		End;
+		If((Global.Logs_Type == 2) && (!Global.Logs_ProtectPlayingHost || (Host Player != Null && Team Of(Host Player) == All Teams)));
+			Log To Inspector(Custom String("{0}{1}", Custom String(",healing,{0},{1}", Global.Match_CurrentMatchTime, Custom String("{0},{1},{2}", Custom String(
+				"{0},{1},{2}", Team Of(Healer), Healer, Hero Of(Healer)), Custom String("{0},{1},{2}", Team Of(Healee), Healee, Hero Of(
+				Healee)), Custom String("{0},{1},{2}", Event Ability, Event Healing, Event Was Health Pack))),
+				Global.Logs_TrackPositions ? Custom String(",{0},{1}", (Healer == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+					X Component Of(Position Of(Healer)), Y Component Of(Position Of(Healer)), Z Component Of(Position Of(Healer)))),
+					(Healee == Null ? Custom String(",,") : Custom String("{0},{1},{2}", X Component Of(Position Of(Healee)),
+					Y Component Of(Position Of(Healee)), Z Component Of(Position Of(Healee))))) : Custom String(",,,,,,")));
+		End;
 	}
 }
 
@@ -2006,17 +2010,19 @@ rule("Logs: Offensive Assists")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
-		Global.Logs_TrackOffensiveAssists == True;
+		Global.Logs_Type != 0;
 		Event Player.Logs_OffensiveAssists < Player Stat(Event Player, Offensive Assists);
 		Is Game In Progress == True;
 	}
 
 	actions
 	{
-		Log To Inspector(Custom String(",offensive_assist,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+		Log To Inspector(Custom String("{0}{1}", Custom String(",offensive_assist,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
 			"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0}", Hero Being Duplicated(
-			Event Player))));
+			Event Player))),
+			Global.Logs_TrackPositions ? Custom String(",{0}", (Event Player == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+				X Component Of(Position Of(Event Player)), Y Component Of(Position Of(Event Player)),
+				Z Component Of(Position Of(Event Player))))) : Custom String(",,,")));
 		Event Player.Logs_OffensiveAssists += 1;
 		Loop If Condition Is True;
 	}
@@ -2033,17 +2039,19 @@ rule("Logs: Defensive Assists")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
-		Global.Logs_TrackDefensiveAssists == True;
+		Global.Logs_Type != 0;
 		Event Player.Logs_DefensiveAssists < Player Stat(Event Player, Defensive Assists);
 		Is Game In Progress == True;
 	}
 
 	actions
 	{
-		Log To Inspector(Custom String(",defensive_assist,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+		Log To Inspector(Custom String("{0}{1}", Custom String(",defensive_assist,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
 			"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0}", Hero Being Duplicated(
-			Event Player))));
+			Event Player))),
+			Global.Logs_TrackPositions ? Custom String(",{0}", (Event Player == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+				X Component Of(Position Of(Event Player)), Y Component Of(Position Of(Event Player)),
+				Z Component Of(Position Of(Event Player))))) : Custom String(",,,")));
 		Event Player.Logs_DefensiveAssists += 1;
 		Loop If Condition Is True;
 	}
@@ -2060,17 +2068,19 @@ rule("Logs: Ability 1 Used")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
-		Global.Logs_TrackAbilities == True;
+		Global.Logs_Type != 0;
 		Is Using Ability 1(Event Player) == True;
 		Is Game In Progress == True;
 	}
 
 	actions
 	{
-		Log To Inspector(Custom String(",ability_1_used,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+		Log To Inspector(Custom String("{0}{1}", Custom String(",ability_1_used,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
 			"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0}", Hero Being Duplicated(
-			Event Player))));
+			Event Player))),
+			Global.Logs_TrackPositions ? Custom String(",{0}", (Event Player == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+				X Component Of(Position Of(Event Player)), Y Component Of(Position Of(Event Player)),
+				Z Component Of(Position Of(Event Player))))) : Custom String(",,,")));
 	}
 }
 
@@ -2085,17 +2095,19 @@ rule("Logs: Ability 2 Used")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
-		Global.Logs_TrackAbilities == True;
+		Global.Logs_Type != 0;
 		Is Using Ability 2(Event Player) == True;
 		Is Game In Progress == True;
 	}
 
 	actions
 	{
-		Log To Inspector(Custom String(",ability_2_used,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+		Log To Inspector(Custom String("{0}{1}", Custom String(",ability_2_used,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
 			"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0}", Hero Being Duplicated(
-			Event Player))));
+			Event Player))),
+			Global.Logs_TrackPositions ? Custom String(",{0}", (Event Player == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+				X Component Of(Position Of(Event Player)), Y Component Of(Position Of(Event Player)),
+				Z Component Of(Position Of(Event Player))))) : Custom String(",,,")));
 	}
 }
 
@@ -2110,8 +2122,7 @@ rule("Logs: Ultimate Charged")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
-		Global.Logs_TrackUltimates == True;
+		Global.Logs_Type != 0;
 		Ultimate Charge Percent(Event Player) == 100;
 		Is Game In Progress == True;
 	}
@@ -2119,14 +2130,20 @@ rule("Logs: Ultimate Charged")
 	actions
 	{
 		Event Player.Logs_UltimateID += 1;
-		If(Hero Of(Event Player) == Hero(D.Va) && Is In Alternate Form(Event Player) && Global.Logs_TrackDvaDemechs);
-			Log To Inspector(Custom String(",remech_charged,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+		If(Hero Of(Event Player) == Hero(D.Va) && Is In Alternate Form(Event Player));
+			Log To Inspector(Custom String("{0}{1}", Custom String(",remech_charged,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
 				"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0},{1}", Hero Being Duplicated(
-				Event Player), Event Player.Logs_UltimateID)));
+				Event Player), Event Player.Logs_UltimateID)),
+				Global.Logs_TrackPositions ? Custom String(",{0}", (Event Player == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+					X Component Of(Position Of(Event Player)), Y Component Of(Position Of(Event Player)),
+					Z Component Of(Position Of(Event Player))))) : Custom String(",,,")));
 		Else;
-			Log To Inspector(Custom String(",ultimate_charged,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+			Log To Inspector(Custom String("{0}{1}", Custom String(",ultimate_charged,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
 				"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0},{1}", Hero Being Duplicated(
-				Event Player), Event Player.Logs_UltimateID)));
+				Event Player), Event Player.Logs_UltimateID)),
+				Global.Logs_TrackPositions ? Custom String(",{0}", (Event Player == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+					X Component Of(Position Of(Event Player)), Y Component Of(Position Of(Event Player)),
+					Z Component Of(Position Of(Event Player))))) : Custom String(",,,")));
 		End;
 	}
 }
@@ -2142,8 +2159,7 @@ rule("Logs: Ultimate Used")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
-		Global.Logs_TrackUltimates == True;
+		Global.Logs_Type != 0;
 		Is Using Ultimate(Event Player) == True;
 		Hero Of(Event Player) != Hero(D.Va);
 		Is Game In Progress == True;
@@ -2151,13 +2167,19 @@ rule("Logs: Ultimate Used")
 
 	actions
 	{
-		Log To Inspector(Custom String(",ultimate_start,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+		Log To Inspector(Custom String("{0}{1}", Custom String(",ultimate_start,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
 			"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0},{1}", Hero Being Duplicated(
-			Event Player), Event Player.Logs_UltimateID)));
+			Event Player), Event Player.Logs_UltimateID)),
+			Global.Logs_TrackPositions ? Custom String(",{0}", (Event Player == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+				X Component Of(Position Of(Event Player)), Y Component Of(Position Of(Event Player)),
+				Z Component Of(Position Of(Event Player))))) : Custom String(",,,")));
 		Wait Until(!Is Using Ultimate(Event Player), 99999);
-		Log To Inspector(Custom String(",ultimate_end,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+		Log To Inspector(Custom String("{0}{1}", Custom String(",ultimate_end,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
 			"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0},{1}", Hero Being Duplicated(
-			Event Player), Event Player.Logs_UltimateID)));
+			Event Player), Event Player.Logs_UltimateID)),
+			Global.Logs_TrackPositions ? Custom String(",{0}", (Event Player == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+				X Component Of(Position Of(Event Player)), Y Component Of(Position Of(Event Player)),
+				Z Component Of(Position Of(Event Player))))) : Custom String(",,,")));
 	}
 }
 
@@ -2172,7 +2194,7 @@ rule("Logs: D.Va Remech/Self-Destruct Used")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_Type != 0;
 		Is Using Ultimate(Event Player) == True;
 		Hero Of(Event Player) == Hero(D.Va);
 		Is Game In Progress == True;
@@ -2181,18 +2203,27 @@ rule("Logs: D.Va Remech/Self-Destruct Used")
 	actions
 	{
 		Wait(1.740, Ignore Condition);
-		If(Global.Logs_TrackDvaDemechs && !Is In Alternate Form(Event Player));
-			Log To Inspector(Custom String(",dva_remech,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+		If(!Is In Alternate Form(Event Player));
+			Log To Inspector(Custom String("{0}{1}", Custom String(",dva_remech,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
 				"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0}",
-				Event Player.Logs_UltimateID)));
-		Else If(Global.Logs_TrackUltimates);
-			Log To Inspector(Custom String(",ultimate_start,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+				Event Player.Logs_UltimateID)),
+				Global.Logs_TrackPositions ? Custom String(",{0}", (Event Player == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+					X Component Of(Position Of(Event Player)), Y Component Of(Position Of(Event Player)),
+					Z Component Of(Position Of(Event Player))))) : Custom String(",,,")));
+		Else;
+			Log To Inspector(Custom String("{0}{1}", Custom String(",ultimate_start,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
 				"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0},{1}", Hero Being Duplicated(
-				Event Player), Event Player.Logs_UltimateID)));
+				Event Player), Event Player.Logs_UltimateID)),
+				Global.Logs_TrackPositions ? Custom String(",{0}", (Event Player == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+					X Component Of(Position Of(Event Player)), Y Component Of(Position Of(Event Player)),
+					Z Component Of(Position Of(Event Player))))) : Custom String(",,,")));
 			Wait Until(!Is Using Ultimate(Event Player), 99999);
-			Log To Inspector(Custom String(",ultimate_end,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
+			Log To Inspector(Custom String("{0}{1}", Custom String(",ultimate_end,{0},{1},{2}", Custom String("{0}", Global.Match_CurrentMatchTime), Custom String(
 				"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0},{1}", Hero Being Duplicated(
-				Event Player), Event Player.Logs_UltimateID)));
+				Event Player), Event Player.Logs_UltimateID)),
+				Global.Logs_TrackPositions ? Custom String(",{0}", (Event Player == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+					X Component Of(Position Of(Event Player)), Y Component Of(Position Of(Event Player)),
+					Z Component Of(Position Of(Event Player))))) : Custom String(",,,")));
 		End;
 	}
 }
@@ -2208,8 +2239,7 @@ rule("Logs: Echo Duplicate")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
-		Global.Logs_TrackEchoDuplicates == True;
+		Global.Logs_Type != 0;
 		Is Game In Progress == True;
 		Is Duplicating(Event Player) == True;
 	}
@@ -2217,16 +2247,22 @@ rule("Logs: Echo Duplicate")
 	actions
 	{
 		Event Player.Logs_DuplicateID = Event Player.Logs_UltimateID;
-		Log To Inspector(Custom String(",echo_duplicate_start,{0},{1},{2}", Global.Match_CurrentMatchTime, Custom String("{0},{1},{2}",
+		Log To Inspector(Custom String("{0}{1}", Custom String(",echo_duplicate_start,{0},{1},{2}", Global.Match_CurrentMatchTime, Custom String("{0},{1},{2}",
 			Team Of(Event Player), Event Player, Hero Of(Event Player)), Custom String("{0},{1}", Hero Being Duplicated(Event Player),
-			Event Player.Logs_DuplicateID)));
+			Event Player.Logs_DuplicateID)),
+			Global.Logs_TrackPositions ? Custom String(",{0}", (Event Player == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+				X Component Of(Position Of(Event Player)), Y Component Of(Position Of(Event Player)),
+				Z Component Of(Position Of(Event Player))))) : Custom String(",,,")));
 		Wait Until(!Is Duplicating(Event Player), 99999);
-		Log To Inspector(Custom String(",echo_duplicate_end,{0},{1},{2}", Global.Match_CurrentMatchTime, Custom String("{0},{1},{2}",
-			Team Of(Event Player), Event Player, Hero Of(Event Player)), Event Player.Logs_DuplicateID));
+		Log To Inspector(Custom String("{0}{1}", Custom String(",echo_duplicate_end,{0},{1},{2}", Global.Match_CurrentMatchTime, Custom String("{0},{1},{2}",
+			Team Of(Event Player), Event Player, Hero Of(Event Player)), Event Player.Logs_DuplicateID),
+			Global.Logs_TrackPositions ? Custom String(",{0}", (Event Player == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+				X Component Of(Position Of(Event Player)), Y Component Of(Position Of(Event Player)),
+				Z Component Of(Position Of(Event Player))))) : Custom String(",,,")));
 	}
 }
 
-rule("Logs: Mercy Resurrect")
+rule("Logs: Respawn or Mercy Resurrect")
 {
 	event
 	{
@@ -2237,20 +2273,30 @@ rule("Logs: Mercy Resurrect")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
-		Global.Logs_TrackMercyRez == True;
+		Global.Logs_Type != 0;
 		Is Game In Progress == True;
 		Is Dead(Event Player) == True;
 	}
 
 	actions
 	{
-		Wait Until(Is Alive(Event Player), 99999);
+		Wait Until(Is Alive(Event Player) || !Is Game In Progress, 99999);
 		Wait(0.240, Ignore Condition);
-		If(!Is In Spawn Room(Event Player) && Is Game In Progress);
-			Log To Inspector(Custom String(",mercy_rez,{0},{1}", Global.Match_CurrentMatchTime, Custom String("{0},{1}", Custom String(
-				"{0},{1},{2}", Team Of(Event Player), Players On Hero(Hero(Mercy), Team Of(Event Player)), Hero(Mercy)), Custom String(
-				"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)))));
+		If(Is Alive(Event Player) && Is Game In Progress);
+			If(!Is In Spawn Room(Event Player) && Count Of(Players On Hero(Hero(Mercy), Team Of(Event Player))) > 0);
+				Log To Inspector(Custom String("{0}{1}", Custom String(",mercy_rez,{0},{1}", Global.Match_CurrentMatchTime, Custom String("{0},{1}", Custom String(
+					"{0},{1},{2}", Team Of(Event Player), Players On Hero(Hero(Mercy), Team Of(Event Player)), Hero(Mercy)), Custom String(
+					"{0},{1},{2}", Team Of(Event Player), Event Player, Hero Of(Event Player)))),
+					Global.Logs_TrackPositions ? Custom String(",{0}", (Event Player == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+						X Component Of(Position Of(Event Player)), Y Component Of(Position Of(Event Player)),
+						Z Component Of(Position Of(Event Player))))) : Custom String(",,,")));
+			Else;
+				Log To Inspector(Custom String("{0}{1}", Custom String(",respawn,{0},{1},{2}", Global.Match_CurrentMatchTime, Custom String("{0},{1}",
+					Team Of(Event Player), Event Player), Hero Of(Event Player)),
+					Global.Logs_TrackPositions ? Custom String(",{0}", (Event Player == Null ? Custom String(",,") : Custom String("{0},{1},{2}",
+						X Component Of(Position Of(Event Player)), Y Component Of(Position Of(Event Player)),
+						Z Component Of(Position Of(Event Player))))) : Custom String(",,,")));
+			End;
 		End;
 	}
 }
@@ -2266,7 +2312,7 @@ rule("Logs: Player Stat Summary")
 
 	conditions
 	{
-		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_Type != 0;
 		(Global.Logs_PlayerSummaryFrequency == 0 || (Global.Logs_PlayerSummaryFrequency == 1 && Is Match Complete)) == True;
 		Is Between Rounds == True;
 	}
@@ -2286,6 +2332,7 @@ rule("Logs: Player Stat Summary")
 				Deaths)), Custom String("{0},{1},{2}", Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, All Damage Dealt),
 				Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Barrier Damage Dealt), Player Hero Stat(Event Player,
 				Event Player.Logs_CurrentHeroIterated, Hero Damage Dealt)), Custom String("{0},{1},{2}", Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Healing Dealt) == 0 ? Event Player.Logs_HealingDealtArray[Event Player.Logs_CurrentHeroIterator] : Player Hero Stat(Event Player,
 				Event Player.Logs_CurrentHeroIterated, Healing Dealt), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated,
 				Healing Received), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Self Healing))), Custom String(
 				"{0},{1},{2}", Custom String("{0},{1}", Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Damage Taken),
@@ -2327,7 +2374,7 @@ rule("Logs: Player Stat Summary (Flashpoint Between Captures)")
 	conditions
 	{
 		Is Match Complete != True;
-		Global.Logs_EnableLogGenerator == True;
+		Global.Logs_Type != 0;
 		Global.Logs_PlayerSummaryFrequency == 0;
 		Current Game Mode == Game Mode(Flashpoint);
 		Global.Logs_CurrentObjectiveIndex != Objective Index;
@@ -2349,6 +2396,7 @@ rule("Logs: Player Stat Summary (Flashpoint Between Captures)")
 				Deaths)), Custom String("{0},{1},{2}", Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, All Damage Dealt),
 				Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Barrier Damage Dealt), Player Hero Stat(Event Player,
 				Event Player.Logs_CurrentHeroIterated, Hero Damage Dealt)), Custom String("{0},{1},{2}", Player Hero Stat(Event Player,
+				Event Player.Logs_CurrentHeroIterated, Healing Dealt) == 0 ? Event Player.Logs_HealingDealtArray[Event Player.Logs_CurrentHeroIterator] : Player Hero Stat(Event Player,
 				Event Player.Logs_CurrentHeroIterated, Healing Dealt), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated,
 				Healing Received), Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Self Healing))), Custom String(
 				"{0},{1},{2}", Custom String("{0},{1}", Player Hero Stat(Event Player, Event Player.Logs_CurrentHeroIterated, Damage Taken),
