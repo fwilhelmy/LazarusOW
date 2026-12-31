@@ -2,7 +2,7 @@
 
 An Overwatch Workshop mode for competitive scrims, combining in-game hero bans, match administration, spectator tools and structured match logs.
 
-**Version:** 0.2 — automatic host protection, pending in-game validation.
+**Version:** 0.3 — extended logging and simplified presets, pending in-game validation.
 
 ## Features
 
@@ -19,18 +19,37 @@ An Overwatch Workshop mode for competitive scrims, combining in-game hero bans, 
 2. In Overwatch, create a custom game and open its settings.
 3. Import the copied settings using the clipboard import control.
 4. Configure the map pool and Workshop Settings for your scrim.
-5. To collect logs, enable the Workshop log generator and the Workshop Inspector log-file option in Overwatch.
+5. To collect logs, choose Light or Full in Logging Type and enable the Workshop Inspector log-file option in Overwatch.
 6. Once tested, use the in-game share-code feature to create a lobby code.
+
+## Logging configuration
+
+All logging settings are under **Workshop Settings > 6. Log Generator**.
+
+| Setting | Default |
+| --- | --- |
+| Logging Type | Light |
+| Suspend Damage and Healing When Host Plays | On |
+| Event Positions | On |
+| Payload Progress Increment | 10% |
+| Control Point Progress Increment | 33.333% |
+| Player Stat Summary Frequency | Every Round End |
+
+- **None:** disables the log generator and Inspector recording.
+- **Light:** all supported event types except individual damage and healing records, including abilities and respawns.
+- **Full:** Light plus individual damage and healing records, subject to host protection.
+
+Push robot tracking (one-metre movement threshold) and respawn logging are automatic in Light and Full. The healing fallback accumulates non-self, non-health-pack healing when player summaries are enabled; it does not write individual healing events by itself. Setting a control point or payload increment to zero disables that progression stream.
+
+Event Positions appends XYZ fields directly to supported player events. Disabled or unavailable coordinates are represented by empty fields. Push robot coordinates are independent of the position toggle. The CSV schema is identified by `,log_version,lazarusow,2`; consumers of the older schema must account for trailing coordinate columns.
 
 ## Automatic host protection
 
-Under **Workshop Settings > 6. Log Generator**, the **Suspend Damage and Healing When Host Plays** toggle is enabled by default.
+With protection enabled, Full logging writes individual damage and healing events only while the current host is a spectator. Each event checks the current host, so the protection applies to mid-match disconnects and ownership changes. Detailed logs are suspended when no valid spectator host is present and resume if a spectator becomes host. Other enabled logs and healing fallback accumulation continue.
 
-When enabled, individual damage and healing events are logged only while the current lobby host is a spectator. Each event checks the live host and their team, so the protection also applies when the host disconnects or changes during a match. Logging is suspended if no valid host is available, and resumes when a spectator takes ownership, provided the corresponding Damage* and Healing* settings are enabled.
+Suspended events are omitted, not buffered. Host protection reduces high-volume Inspector output but does not guarantee crash-free gameplay.
 
-Other event logs and player summaries are unaffected. Suspended damage and healing events are intentionally omitted, not buffered or reconstructed.
-
-Test with Damage* and Healing* enabled: start with a spectator host, transfer ownership to a playing team member during live combat, verify that damage/healing rows stop while other logs continue, then transfer ownership to a spectator and verify that detailed logging resumes. Repeat by disconnecting the original host. This reduces high-volume Inspector output but does not guarantee that a client will never lag or crash.
+To test, select Full, start with a spectator host, transfer ownership to an active player during combat, confirm detailed damage/healing output stops, then transfer ownership to a spectator and verify it resumes. Repeat with a host disconnect. Test None, Light and Full, both Event Positions settings, respawn classification, Push progress and healing summaries.
 
 ## Default commands
 
@@ -47,7 +66,7 @@ Commands use the configured action bindings rather than fixed physical keys.
 
 ## Development
 
-The initial version uses a single native Workshop script to keep the integration easy to test and edit. No build step is required. Logging and the spectator scoreboard share one match timer. Detailed ability, damage and healing logging are disabled by default to limit server load.
+The initial version uses a single native Workshop script to keep the integration easy to test and edit. No build step is required. Logging and the spectator scoreboard share one match timer. Light logging is the default to limit server load; Full adds detailed damage and healing.
 
 Before using the mode in competitive scrims, verify hero bans and clearing, ready-up, round transitions, map completion, spectator HUD, log output, player summaries and server load with a full lobby. The current map settings are inherited from OWDB Scrim and should be reviewed for the desired map pool.
 
@@ -58,6 +77,7 @@ LazarusOW is derived from the following Workshop modes:
 - OWDB Scrim — a lean ScrimTime derivative with hero bans.
 - [ScrimTime v1.69](https://workshop.codes/scrimtime) — scrim administration and legacy Flashpoint logging logic.
 - [LogTime v1.60](https://workshop.codes/logtime) — structured match logging.
+- [SupaScrim](https://workshop.codes/supascrim) — inspiration for spatial events, robot progression, respawns and healing fallback.
 
 Credit for the original implementations belongs to their respective creators. No new license is asserted over third-party code; upstream licensing and redistribution terms have not been verified.
 
