@@ -2,7 +2,7 @@ settings
 {
 	main
 	{
-		Description: "LazarusOW v0.1 | OWDB Scrim + LogTime 1.60 + ScrimTime 1.69 | workshop.codes/scrimtime | workshop.codes/logtime"
+		Description: "LazarusOW v0.2 | OWDB Scrim + LogTime 1.60 + ScrimTime 1.69 | workshop.codes/scrimtime | workshop.codes/logtime"
 		Mode Name: "LazarusOW"
 	}
 
@@ -132,6 +132,7 @@ variables
 		42: Debug_DisplayServerLoad
 		43: Ban_HudTo
 		44: Keybind_ClearBan
+		45: Logs_SuspendCombatLogsWhenHostPlays
 		76: Logs_EnableLogGenerator
 		77: Logs_OutputFormat
 		78: Logs_CurrentObjectiveIndex
@@ -405,6 +406,8 @@ rule("Settings: Log Options")
 		Global.Logs_PlayerSummaryFrequency = Workshop Setting Combo(Custom String("6. Log Generator"), Custom String(
 			"Player Stat Summary Frequency"), 0, Array(Custom String("Every Round End"), Custom String("Only Match End"), Custom String(
 			"Off")), 18);
+		Global.Logs_SuspendCombatLogsWhenHostPlays = Workshop Setting Toggle(Custom String("6. Log Generator"), Custom String(
+			"Suspend Damage and Healing When Host Plays"), True, 19);
 	}
 }
 
@@ -1954,6 +1957,7 @@ rule("Logs: Damage")
 	{
 		Global.Logs_EnableLogGenerator == True;
 		Global.Logs_TrackDamage == True;
+		(Global.Logs_SuspendCombatLogsWhenHostPlays == False || (Host Player != Null && Team Of(Host Player) == All Teams)) == True;
 		Is Game In Progress == True;
 	}
 
@@ -1979,6 +1983,7 @@ rule("Logs: Healing")
 	{
 		Global.Logs_EnableLogGenerator == True;
 		Global.Logs_TrackHealing == True;
+		(Global.Logs_SuspendCombatLogsWhenHostPlays == False || (Host Player != Null && Team Of(Host Player) == All Teams)) == True;
 		Is Game In Progress == True;
 	}
 
