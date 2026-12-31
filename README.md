@@ -2,7 +2,7 @@
 
 An Overwatch Workshop mode for competitive scrims, combining in-game hero bans, match administration, spectator tools and structured match logs.
 
-**Version:** 0.1 — initial integration, pending in-game validation.
+**Version:** 0.2 — automatic host protection, pending in-game validation.
 
 ## Features
 
@@ -21,6 +21,16 @@ An Overwatch Workshop mode for competitive scrims, combining in-game hero bans, 
 4. Configure the map pool and Workshop Settings for your scrim.
 5. To collect logs, enable the Workshop log generator and the Workshop Inspector log-file option in Overwatch.
 6. Once tested, use the in-game share-code feature to create a lobby code.
+
+## Automatic host protection
+
+Under **Workshop Settings > 6. Log Generator**, the **Suspend Damage and Healing When Host Plays** toggle is enabled by default.
+
+When enabled, individual damage and healing events are logged only while the current lobby host is a spectator. Each event checks the live host and their team, so the protection also applies when the host disconnects or changes during a match. Logging is suspended if no valid host is available, and resumes when a spectator takes ownership, provided the corresponding Damage* and Healing* settings are enabled.
+
+Other event logs and player summaries are unaffected. Suspended damage and healing events are intentionally omitted, not buffered or reconstructed.
+
+Test with Damage* and Healing* enabled: start with a spectator host, transfer ownership to a playing team member during live combat, verify that damage/healing rows stop while other logs continue, then transfer ownership to a spectator and verify that detailed logging resumes. Repeat by disconnecting the original host. This reduces high-volume Inspector output but does not guarantee that a client will never lag or crash.
 
 ## Default commands
 
