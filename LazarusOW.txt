@@ -1615,6 +1615,9 @@ rule("Logs: Round Start")
 		Wait Until(Is Game In Progress, 99999);
 		Log To Inspector(Custom String(",setup_complete,{0}", Custom String("{0},{1},{2}", Global.Match_CurrentMatchTime, Match Round,
 			Match Time)));
+		Log To Inspector(Custom String(",hero_bans,{0},{1}", Custom String("{0},{1}", Global.Match_CurrentMatchTime, Match Round),
+			Custom String("{0},{1}", Global.Ban_Enabled && Global.Ban_Team1 != Null ? Custom String("{0}", Global.Ban_Team1) : Custom String("None"),
+			Global.Ban_Enabled && Global.Ban_Team2 != Null ? Custom String("{0}", Global.Ban_Team2) : Custom String("None"))));
 	}
 }
 
